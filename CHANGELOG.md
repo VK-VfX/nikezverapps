@@ -6,6 +6,7 @@ Newest first. Built from the git history and Zamoled's release notes. Entries fo
 
 ## Purrcast
 
+- **2.6.0**: Seven new things: a commute rain check ("Rain at 5:30, leave early" before you set off), a UV safe-sun timeline, a moon phase card and widget, a weekly recap, a Quick Settings tile, a What to wear cat (also in the morning briefing) and Share this weather as a picture. Four new resizable widgets: Moon, UV today, What to wear and Weekly recap.
 - **2.5.1**: The status bar icon is now a cat resting on a cloud beside a sun.
 - **2.5.0**: The supercat power-up animation on the streak card: it springs in with rings of light the first time each 10-day step shows (not with animations off).
 - **2.4.0**: The supercat arrives at a 10 day streak and grows happier each day (still reacting to your weather). If the streak breaks the shield can save it up to 7 days; once it is spent the cat goes back to the plain Noto cat, sad for two days and confident from the third. Widgets show the supercat only from day 10.

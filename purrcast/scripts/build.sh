@@ -7,9 +7,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # Bump both for every release; the in-app updater compares VERSION_CODE (it must always go up).
-VERSION_CODE=27
-VERSION_NAME=2.5.1
-RELEASE_NOTES="A new status bar icon: a cat resting on a cloud beside a sun."
+VERSION_CODE=28
+VERSION_NAME=2.6.0
+RELEASE_NOTES="Seven new things: a commute rain check (Rain at 5:30, leave early), a UV safe-sun timeline, a moon phase widget, a weekly recap, a Quick Settings tile, a What to wear cat and Share this weather."
 UPDATE_BASE=https://raw.githubusercontent.com/VK-VfX/nikezverapps/main/purrcast/dist
 
 DEPS=build/deps

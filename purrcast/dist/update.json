@@ -1,7 +1,7 @@
 {
-  "versionCode": 27,
-  "versionName": "2.5.1",
+  "versionCode": 28,
+  "versionName": "2.6.0",
   "apkUrl": "https://raw.githubusercontent.com/VK-VfX/nikezverapps/main/purrcast/dist/skypix.apk",
-  "sha256": "a9576e35e16b462950351774c7af625a40cb7b1fb32bcc72af586c5df4bcce1a",
-  "notes": "A new status bar icon: a cat resting on a cloud beside a sun."
+  "sha256": "25afb1898022e093d8c73df30b4c66a02d3c687a1a016b7518e344844dbaf7db",
+  "notes": "Seven new things: a commute rain check (Rain at 5:30, leave early), a UV safe-sun timeline, a moon phase widget, a weekly recap, a Quick Settings tile, a What to wear cat and Share this weather."
 }
