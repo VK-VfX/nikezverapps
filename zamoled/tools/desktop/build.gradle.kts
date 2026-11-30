@@ -73,6 +73,8 @@ tasks.test {
     systemProperty("robolectric.dependency.dir", System.getenv("ROBO_DEPS") ?: "$projectDir/deps")
     systemProperty("zamoled.code", "$projectDir/../../app/src/main/java/com/nikopick/zamoled/gen")
     systemProperty("zamoled.all", System.getProperty("zamoled.all") ?: "")
+    systemProperty("zamoled.sheet", System.getProperty("zamoled.sheet") ?: "")
+    systemProperty("zamoled.finish", System.getProperty("zamoled.finish") ?: "")
     systemProperty("zamoled.out", "$projectDir/build/smoke")
     testLogging { showStandardStreams = true }
 }

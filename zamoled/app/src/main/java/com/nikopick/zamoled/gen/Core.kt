@@ -9,6 +9,7 @@ import android.graphics.LinearGradient
 import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
+import android.graphics.RectF
 import android.graphics.Shader
 import androidx.core.graphics.ColorUtils
 import kotlin.math.PI
@@ -28,22 +29,22 @@ class Palette(val id: String, val name: String, val colors: IntArray)
 
 object Palettes {
     val all: List<Palette> = listOf(
-        Palette("mono", "Mono", intArrayOf(c(0xFFFFFFFF), c(0xFFC9C9C9), c(0xFF8A8A8A))),
-        Palette("cyan", "Neon Cyan", intArrayOf(c(0xFF00E5FF), c(0xFF18FFFF), c(0xFF2979FF))),
-        Palette("sunset", "Sunset", intArrayOf(c(0xFFFF6E40), c(0xFFFFAB40), c(0xFFFF4081))),
-        Palette("aurora", "Aurora", intArrayOf(c(0xFF00E676), c(0xFF1DE9B6), c(0xFF7C4DFF))),
-        Palette("sakura", "Sakura", intArrayOf(c(0xFFFF80AB), c(0xFFF8BBD0), c(0xFFCE93D8))),
-        Palette("lava", "Lava", intArrayOf(c(0xFFFF3D00), c(0xFFFF1744), c(0xFFFFC400))),
-        Palette("ocean", "Ocean", intArrayOf(c(0xFF00B0FF), c(0xFF64FFDA), c(0xFF536DFE))),
-        Palette("acid", "Acid", intArrayOf(c(0xFFC6FF00), c(0xFF76FF03), c(0xFFF4FF81))),
-        Palette("violet", "Violet", intArrayOf(c(0xFFB388FF), c(0xFF7C4DFF), c(0xFFEA80FC))),
-        Palette("gold", "Gold", intArrayOf(c(0xFFFFD740), c(0xFFFFC107), c(0xFFFFE0B2))),
-        Palette("candy", "Candy", intArrayOf(c(0xFFF47C7C), c(0xFFFFC97A), c(0xFF7FD8A8), c(0xFFC98BD6), c(0xFF9ED9E0))),
-        Palette("graffiti", "Graffiti", intArrayOf(c(0xFFFF5E7E), c(0xFFFFA552), c(0xFF3EE6C1), c(0xFF4C8DFF), c(0xFFB36BFF))),
-        Palette("hue", "Hue Shift", intArrayOf(c(0xFF00E5A0), c(0xFF2D7BFF), c(0xFF8C5CFF), c(0xFFFF3D7F))),
-        Palette("fire", "Fire", intArrayOf(c(0xFFE63900), c(0xFFFF8F00), c(0xFFFFD54F), c(0xFFFFF3C4))),
-        Palette("storm", "Storm", intArrayOf(c(0xFFBFD4FF), c(0xFF6F8CFF), c(0xFF7A5CFF), c(0xFFE8EEFF))),
-        Palette("cyber", "Cyberpunk", intArrayOf(c(0xFF00E5FF), c(0xFFFF2BD6), c(0xFFFFB300), c(0xFF7C4DFF))),
+        Palette("mono", "Mono", intArrayOf(c(0xFFF4F1EC), c(0xFFC8C5BF), c(0xFF8B8883))),
+        Palette("cyan", "Neon Cyan", intArrayOf(c(0xFF2FF3FF), c(0xFF7DFBFF), c(0xFF3D7BFF))),
+        Palette("sunset", "Sunset", intArrayOf(c(0xFFFF7A59), c(0xFFFFB36B), c(0xFFFF5C8A))),
+        Palette("aurora", "Aurora", intArrayOf(c(0xFF3DF5A7), c(0xFF2EE6D1), c(0xFF8A6CFF))),
+        Palette("sakura", "Sakura", intArrayOf(c(0xFFFF8FB8), c(0xFFFFC9DD), c(0xFFD6A1F0))),
+        Palette("lava", "Lava", intArrayOf(c(0xFFFF4A1C), c(0xFFFF2D55), c(0xFFFFB627))),
+        Palette("ocean", "Ocean", intArrayOf(c(0xFF2DB8FF), c(0xFF6CF2D6), c(0xFF6B7BFF))),
+        Palette("acid", "Acid", intArrayOf(c(0xFFD2FF3D), c(0xFF8CFF4D), c(0xFFF6FF9A))),
+        Palette("violet", "Violet", intArrayOf(c(0xFFB99BFF), c(0xFF8A66FF), c(0xFFF08CFF))),
+        Palette("gold", "Gold", intArrayOf(c(0xFFFFD35C), c(0xFFFFB627), c(0xFFFFE8C2))),
+        Palette("candy", "Candy", intArrayOf(c(0xFFFF8A8A), c(0xFFFFCF8A), c(0xFF86E3B0), c(0xFFD39BE8), c(0xFFA6E1EC))),
+        Palette("graffiti", "Graffiti", intArrayOf(c(0xFFFF6B8B), c(0xFFFFAE5C), c(0xFF42F0C8), c(0xFF5C97FF), c(0xFFBB7DFF))),
+        Palette("hue", "Hue Shift", intArrayOf(c(0xFF1FF0B0), c(0xFF3B86FF), c(0xFF9366FF), c(0xFFFF4D8D))),
+        Palette("fire", "Fire", intArrayOf(c(0xFFEF4423), c(0xFFFF9419), c(0xFFFFD96A), c(0xFFFFF4CF))),
+        Palette("storm", "Storm", intArrayOf(c(0xFFC6D8FF), c(0xFF7C96FF), c(0xFF8A6BFF), c(0xFFEFF3FF))),
+        Palette("cyber", "Cyberpunk", intArrayOf(c(0xFF22EEFF), c(0xFFFF3FDC), c(0xFFFFBE1A), c(0xFF8A5CFF))),
     )
 
     /** Material You colours from the system theme; set by the app theme at startup. */
@@ -333,11 +334,26 @@ abstract class Style(val id: String, val name: String, val category: Category) {
 
     /** The least Black level this style is always drawn with (0 to 1): photographs need their faint noise cleared to true black. */
     open val minBlack: Float get() = if (category == Category.DOODLE || category == Category.LAB) 0.12f else 0f
+    /**
+     * How much soft glow the finishing pass adds around this style's brightest parts, 0 (none) to 1 (full).
+     * Flat illustration and pixel art keep their crisp edges; lines, light, sky, city and code glow.
+     */
+    open val bloom: Float get() = when (category) {
+        Category.DOODLE, Category.LAB, Category.PIXEL, Category.PHOTO -> 0f
+        Category.WORDS -> 0f
+        Category.LIGHT -> 0.6f
+        Category.GOTHIC -> 0.7f
+        Category.MATERIAL -> 0.5f
+        else -> 0.9f
+    }
     abstract fun draw(s: Scene)
 }
 
 object Renderer {
     const val VIRTUAL_WIDTH = 1000f
+
+    /** Resolution of the glow layer, in columns. */
+    private const val GLOW_COLUMNS = 120
 
     /** Share of the screen height kept clear for the launcher clock and weather widgets. */
     const val SAFE_TOP = 0.2f
@@ -346,7 +362,7 @@ object Renderer {
      * Draws [spec] into a bitmap. The picture is laid out on a canvas [virtualWidth] units wide, 1000 for a phone;
      * a wide desktop screen asks for more, so scenes get room to spread instead of being squeezed flat.
      */
-    fun render(spec: WallpaperSpec, widthPx: Int, heightPx: Int, virtualWidth: Float = VIRTUAL_WIDTH): Bitmap {
+    fun render(spec: WallpaperSpec, widthPx: Int, heightPx: Int, virtualWidth: Float = VIRTUAL_WIDTH, finish: Boolean = true): Bitmap {
         val bmp = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         canvas.drawColor(Color.BLACK)
@@ -384,10 +400,96 @@ object Renderer {
             canvas.drawRect(0f, top.toFloat(), widthPx.toFloat(), top + feather, fade)
             canvas.restoreToCount(layer)
         }
+        if (finish) bloom(bmp, spec.style.bloom)
         if (spec.zone > 0) Zones.dim(canvas, spec.zone, widthPx, heightPx)
         val black = maxOf(spec.black, spec.style.minBlack)
         if (black > 0.01f) crush(bmp, black)
         return bmp
+    }
+
+    /**
+     * The finishing glow: a soft halo around the brightest parts of the picture, so lines, lights and windows look lit
+     * rather than flat. Only light is added, and only close to something bright: the far tail of the glow is cut off, so
+     * the rest of the screen stays pure black. The glow is sized relative to the picture, so a thumbnail and a 4K
+     * save look the same.
+     */
+    fun bloom(bmp: Bitmap, strength: Float) {
+        if (strength <= 0.01f) return
+        val w = bmp.width
+        val h = bmp.height
+        // a fixed 120 columns whatever the size, so the glow is the same share of the picture in a thumbnail and in a 4K save
+        val sw = GLOW_COLUMNS
+        val sh = (h * GLOW_COLUMNS / w).coerceAtLeast(8)
+        val small = Bitmap.createScaledBitmap(bmp, sw, sh, true)
+        val px = IntArray(sw * sh)
+        small.getPixels(px, 0, sw, 0, 0, sw, sh)
+        small.recycle()
+        val n = sw * sh
+        val r = FloatArray(n)
+        val g = FloatArray(n)
+        val b = FloatArray(n)
+        var any = false
+        for (i in 0 until n) {
+            val p = px[i]
+            val pr = p shr 16 and 0xFF
+            val pg = p shr 8 and 0xFF
+            val pb = p and 0xFF
+            val m = maxOf(pr, pg, pb)
+            if (m <= 60) continue
+            val t = ((m - 60f) / 195f).coerceIn(0f, 1f)
+            val k = t * t * (3f - 2f * t)
+            r[i] = pr * k
+            g[i] = pg * k
+            b[i] = pb * k
+            any = true
+        }
+        if (!any) return
+        repeat(3) {
+            boxBlur(r, sw, sh, 2)
+            boxBlur(g, sw, sh, 2)
+            boxBlur(b, sw, sh, 2)
+        }
+        val glow = Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888)
+        val out = IntArray(n)
+        for (i in 0 until n) {
+            // cut the faint tail so the glow ends instead of lifting the whole screen off black
+            val gr = (r[i] * 1.5f - 8f).coerceIn(0f, 255f).toInt()
+            val gg = (g[i] * 1.5f - 8f).coerceIn(0f, 255f).toInt()
+            val gb = (b[i] * 1.5f - 8f).coerceIn(0f, 255f).toInt()
+            out[i] = -0x1000000 or (gr shl 16) or (gg shl 8) or gb
+        }
+        glow.setPixels(out, 0, sw, 0, 0, sw, sh)
+        val paint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
+            xfermode = PorterDuffXfermode(PorterDuff.Mode.SCREEN)
+            alpha = (strength.coerceIn(0f, 1f) * 0.42f * 255f).toInt()
+        }
+        Canvas(bmp).drawBitmap(glow, null, RectF(0f, 0f, w.toFloat(), h.toFloat()), paint)
+        glow.recycle()
+    }
+
+    /** One horizontal and one vertical box blur pass, edges clamped. */
+    private fun boxBlur(a: FloatArray, w: Int, h: Int, rad: Int) {
+        val tmp = FloatArray(maxOf(w, h))
+        val span = (rad * 2 + 1).toFloat()
+        for (y in 0 until h) {
+            val o = y * w
+            var sum = 0f
+            for (k in -rad..rad) sum += a[o + k.coerceIn(0, w - 1)]
+            for (x in 0 until w) {
+                tmp[x] = sum / span
+                sum += a[o + (x + rad + 1).coerceIn(0, w - 1)] - a[o + (x - rad).coerceIn(0, w - 1)]
+            }
+            for (x in 0 until w) a[o + x] = tmp[x]
+        }
+        for (x in 0 until w) {
+            var sum = 0f
+            for (k in -rad..rad) sum += a[k.coerceIn(0, h - 1) * w + x]
+            for (y in 0 until h) {
+                tmp[y] = sum / span
+                sum += a[(y + rad + 1).coerceIn(0, h - 1) * w + x] - a[(y - rad).coerceIn(0, h - 1) * w + x]
+            }
+            for (y in 0 until h) a[y * w + x] = tmp[y]
+        }
     }
 
     /**

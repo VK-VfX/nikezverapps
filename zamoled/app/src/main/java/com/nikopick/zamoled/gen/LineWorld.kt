@@ -170,6 +170,8 @@ object Orbits : Style("orbits", "Orbits", Category.MINIMAL) {
  * otherwise black screen. More than 99% of the pixels are off.
  */
 object Glance : Style("glance", "Glance", Category.MINIMAL) {
+    /** Always-on: over 99% of the pixels stay off, so no glow. */
+    override val bloom: Float get() = 0f
     override val autoPalettes = listOf("mono", "gold", "ocean", "violet", "sakura", "aurora")
 
     override fun draw(s: Scene) {

@@ -28,8 +28,8 @@ object Engine {
         return BufferedImage(w, h, BufferedImage.TYPE_INT_RGB).also { it.setRGB(0, 0, w, h, px, 0, w) }
     }
 
-    fun render(spec: WallpaperSpec, width: Int, height: Int): Result {
-        val bmp = Renderer.render(spec, width, height, virtualWidth(width, height))
+    fun render(spec: WallpaperSpec, width: Int, height: Int, finish: Boolean = true): Result {
+        val bmp = Renderer.render(spec, width, height, virtualWidth(width, height), finish)
         return Result(toImage(bmp), Renderer.blackRatio(bmp))
     }
 }
