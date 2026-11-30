@@ -10,6 +10,8 @@ import android.graphics.Bitmap;
 import android.os.Build;
 
 import app.skypix.core.CatNews;
+import app.skypix.core.Commute;
+import app.skypix.core.Outfit;
 import app.skypix.core.Icon;
 import app.skypix.core.Insights;
 import app.skypix.core.Place;
@@ -29,7 +31,8 @@ final class Notifier {
     static final String CH_NEWS = "news";
     static final String CH_MORNING = "morning";
     static final String CH_UPDATES = "updates";
-    private static final int ID_NEWS = 1001, ID_MORNING = 1002, ID_UPDATE = 1003;
+    static final String CH_COMMUTE = "commute";
+    private static final int ID_NEWS = 1001, ID_MORNING = 1002, ID_UPDATE = 1003, ID_COMMUTE = 1010;
 
     static void ensureChannels(Context c) {
         if (Build.VERSION.SDK_INT < 26) return;
@@ -51,6 +54,9 @@ final class Notifier {
         NotificationChannel updates = new NotificationChannel(CH_UPDATES, "App updates", NotificationManager.IMPORTANCE_LOW);
         updates.setDescription("Tells you when a new version of Purrcast is ready");
         updates.setShowBadge(false);
+        NotificationChannel commute = new NotificationChannel(CH_COMMUTE, "Commute rain check", NotificationManager.IMPORTANCE_HIGH);
+        commute.setDescription("A heads-up before you leave when rain will meet your trip");
+        nm.createNotificationChannel(commute);
         nm.createNotificationChannel(alerts);
         nm.createNotificationChannel(emergency);
         nm.createNotificationChannel(news);
@@ -111,18 +117,59 @@ final class Notifier {
         long now = System.currentTimeMillis() / 1000L;
         if (w.dayIndex(now) >= w.dMax.length) return;
         CatNews.Bulletin n = CatNews.morning(w, Store.units(c), p.shortName(), now);
+        Outfit.Pick wear = Outfit.today(w, Store.units(c), now);
+        String wearLine = wear.detail.length() > 0 ? "\nWear: " + wear.title + ". " + wear.detail + "." : "";
         Notification.Builder b = builder(c, CH_MORNING);
         b.setSmallIcon(R.drawable.ic_stat_weather)
                 .setLargeIcon(largeIcon(n.icon))
                 .setContentTitle(n.title)
                 .setContentText(n.text)
-                .setStyle(new Notification.BigTextStyle().bigText(n.big))
+                .setStyle(new Notification.BigTextStyle().bigText(n.big + wearLine))
                 .setSubText(p.shortName())
                 .setColor(0xFFF29900)
                 .setAutoCancel(true)
                 .setCategory(Notification.CATEGORY_RECOMMENDATION)
                 .setContentIntent(open(c, 13));
         post(c, ID_MORNING, b.build());
+    }
+
+    /** "Rain at 5:30, leave early": checks today's leave times that are about to come up and posts one heads-up per trip. */
+    static void commute(Context c, Place p, Weather w) {
+        if (!Store.commute(c) || !Store.notificationsAllowed(c)) return;
+        Calendar now = Calendar.getInstance();
+        int dow = now.get(Calendar.DAY_OF_WEEK);
+        if (Store.commuteWeekdays(c) && (dow == Calendar.SATURDAY || dow == Calendar.SUNDAY)) return;
+        long nowSec = now.getTimeInMillis() / 1000L;
+        int[] mins = {Store.commuteOut(c), Store.commuteBack(c)};
+        boolean[] on = {Store.commuteOutOn(c), Store.commuteBackOn(c)};
+        String[] names = {"Heading out", "Heading home"};
+        for (int slot = 0; slot < 2; slot++) {
+            if (!on[slot]) continue;
+            Calendar leave = (Calendar) now.clone();
+            leave.set(Calendar.HOUR_OF_DAY, mins[slot] / 60);
+            leave.set(Calendar.MINUTE, mins[slot] % 60);
+            leave.set(Calendar.SECOND, 0);
+            leave.set(Calendar.MILLISECOND, 0);
+            long leaveAt = leave.getTimeInMillis() / 1000L;
+            long until = leaveAt - nowSec;
+            if (until < -5 * 60L || until > (Store.COMMUTE_LEAD_MIN + 15) * 60L) continue;
+            Commute.Advice a = Commute.check(w, Store.units(c), leaveAt, Store.commuteTrip(c));
+            if (!a.worthAlert()) continue;
+            if (!Store.markSeen(c, "commute:" + Store.dayNumber() + ":" + slot)) continue;
+            ensureChannels(c);
+            Notification.Builder b = builder(c, CH_COMMUTE);
+            b.setSmallIcon(R.drawable.ic_stat_weather)
+                    .setLargeIcon(largeIcon(Icon.UMBRELLA))
+                    .setContentTitle(a.title)
+                    .setContentText(a.text)
+                    .setStyle(new Notification.BigTextStyle().bigText(a.text + "\n" + names[slot] + " at " + Store.units(c).time(leaveAt, w.utcOffset, true) + " \u00b7 " + p.shortName()))
+                    .setColor(0xFF1A73E8)
+                    .setAutoCancel(true)
+                    .setCategory(Notification.CATEGORY_RECOMMENDATION)
+                    .setContentIntent(open(c, 15));
+            if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_HIGH);
+            post(c, ID_COMMUTE + slot, b.build());
+        }
     }
 
     static void updateAvailable(Context c, String versionName, String notes) {

@@ -307,6 +307,11 @@ public class MainActivity extends Activity {
 
         if (d.ready()) {
             addCard(Cards.NOW_WIDE, 160, null, d, 20);
+            Ui.Btn shareBtn = new Ui.Btn(this, "Share this weather", false);
+            shareBtn.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { WeatherShare.share(MainActivity.this); }
+            });
+            content.addView(shareBtn, lp(-2, -2, 8));
             List<Insights.Insight> notes = Insights.compute(d.weather, d.units, d.nowSec);
             int shown = 0;
             for (Insights.Insight in : notes) {
@@ -315,10 +320,14 @@ public class MainActivity extends Activity {
                 shown++;
             }
             if (shown == 0) addCard(Cards.HEADSUP, 68, null, d, 12);
+            addCard(Cards.OUTFIT, 150, null, d, 12);
             addCard(Cards.HOURLY, 150, null, d, 12);
+            addCard(Cards.UV_SAFE, 190, null, d, 12);
             addCard(Cards.FORECAST, 236, null, d, 12);
+            addCard(Cards.RECAP, 190, null, d, 12);
             addCard(Cards.DETAILS, 196, null, d, 12);
             addCard(Cards.SUN, 150, null, d, 12);
+            addCard(Cards.MOON, 150, null, d, 12);
             addCard(Cards.LOCATION, 150, null, d, 12);
         }
 
@@ -762,6 +771,8 @@ public class MainActivity extends Activity {
         }));
         row(box, "Morning briefing", "The day's weather and what to carry, once each morning", morningControls);
 
+        addCommuteRows(box);
+
         row(box, "Quiet hours", "No cat news " + hourLabel(Store.quietStart(this)) + " – " + hourLabel(Store.quietEnd(this)),
                 toggle(Store.quiet(this), new CompoundButton.OnCheckedChangeListener() {
                     @Override public void onCheckedChanged(CompoundButton b, boolean on) {
@@ -828,6 +839,87 @@ public class MainActivity extends Activity {
 
     private String hourLabel(int h) {
         return DateFormat.is24HourFormat(this) ? (h < 10 ? "0" : "") + h + ":00" : (h % 12 == 0 ? 12 : h % 12) + (h < 12 ? " AM" : " PM");
+    }
+
+    // ---- commute rain check ----------------------------------------------------------------------------------------
+
+    private String clockLabel(int minuteOfDay) {
+        int h = minuteOfDay / 60, m = minuteOfDay % 60;
+        if (DateFormat.is24HourFormat(this)) return String.format(java.util.Locale.US, "%02d:%02d", h, m);
+        return String.format(java.util.Locale.US, "%d:%02d %s", h % 12 == 0 ? 12 : h % 12, m, h < 12 ? "AM" : "PM");
+    }
+
+    private void addCommuteRows(LinearLayout box) {
+        row(box, "Commute rain check", "A heads-up before you leave when rain will meet your trip: \"Rain at 5:30, leave early\"",
+                toggle(Store.commute(this), new CompoundButton.OnCheckedChangeListener() {
+                    @Override public void onCheckedChanged(CompoundButton b, boolean on) {
+                        Store.setCommute(MainActivity.this, on);
+                        Jobs.sync(MainActivity.this);
+                        if (on) askNotifications();
+                        rebuild();
+                    }
+                }));
+        if (!Store.commute(this)) return;
+        LinearLayout times = new LinearLayout(this);
+        times.setOrientation(LinearLayout.HORIZONTAL);
+        Ui.Btn out = new Ui.Btn(this, (Store.commuteOutOn(this) ? "Out " : "Out off ") + clockLabel(Store.commuteOut(this)), false);
+        out.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { pickCommute(true); }
+        });
+        out.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override public boolean onLongClick(View v) {
+                Store.setCommuteSlots(MainActivity.this, !Store.commuteOutOn(MainActivity.this), Store.commuteBackOn(MainActivity.this));
+                Jobs.sync(MainActivity.this);
+                rebuild();
+                return true;
+            }
+        });
+        Ui.Btn back = new Ui.Btn(this, (Store.commuteBackOn(this) ? "Home " : "Home off ") + clockLabel(Store.commuteBack(this)), false);
+        back.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { pickCommute(false); }
+        });
+        back.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override public boolean onLongClick(View v) {
+                Store.setCommuteSlots(MainActivity.this, Store.commuteOutOn(MainActivity.this), !Store.commuteBackOn(MainActivity.this));
+                Jobs.sync(MainActivity.this);
+                rebuild();
+                return true;
+            }
+        });
+        Ui.Btn trip = new Ui.Btn(this, "Trip " + Store.commuteTrip(this) + " min", false);
+        trip.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                int[] steps = {20, 30, 40, 60, 90};
+                int cur = Store.commuteTrip(MainActivity.this), next = steps[0];
+                for (int i = 0; i < steps.length; i++) if (steps[i] > cur) { next = steps[i]; break; }
+                Store.setCommuteTrip(MainActivity.this, next);
+                rebuild();
+            }
+        });
+        times.addView(out, new LinearLayout.LayoutParams(-2, -2));
+        times.addView(back, new LinearLayout.LayoutParams(-2, -2));
+        times.addView(trip, new LinearLayout.LayoutParams(-2, -2));
+        box.addView(times, lp(-2, -2, 4));
+        row(box, "Weekdays only", "Long-press Out or Home to switch that trip off. Tap to change the time.",
+                toggle(Store.commuteWeekdays(this), new CompoundButton.OnCheckedChangeListener() {
+                    @Override public void onCheckedChanged(CompoundButton b, boolean on) {
+                        Store.setCommuteWeekdays(MainActivity.this, on);
+                        Jobs.sync(MainActivity.this);
+                    }
+                }));
+    }
+
+    private void pickCommute(final boolean out) {
+        int cur = out ? Store.commuteOut(this) : Store.commuteBack(this);
+        new TimePickerDialog(this, new TimePickerDialog.OnTimeSetListener() {
+            @Override public void onTimeSet(TimePicker view, int hour, int minute) {
+                int m = hour * 60 + minute;
+                Store.setCommuteTimes(MainActivity.this, out ? m : Store.commuteOut(MainActivity.this), out ? Store.commuteBack(MainActivity.this) : m);
+                Store.setCommuteSlots(MainActivity.this, out || Store.commuteOutOn(MainActivity.this), !out || Store.commuteBackOn(MainActivity.this));
+                Jobs.sync(MainActivity.this);
+                rebuild();
+            }
+        }, cur / 60, cur % 60, DateFormat.is24HourFormat(this)).show();
     }
 
     private void pickMorning() {

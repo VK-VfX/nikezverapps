@@ -111,6 +111,10 @@ public final class Widgets {
     public static final class Sky extends Base { @Override int variant() { return 63; } }
     public static final class Catclock extends Base { @Override int variant() { return 64; } }
     public static final class Dayclock extends Base { @Override int variant() { return 65; } }
+    public static final class Moon extends Base { @Override int variant() { return 66; } }
+    public static final class Uvsafe extends Base { @Override int variant() { return 67; } }
+    public static final class Outfit extends Base { @Override int variant() { return 68; } }
+    public static final class Recap extends Base { @Override int variant() { return 69; } }
 
     static final Class<?>[] ALL = {
         Now2x2.class,
@@ -178,6 +182,10 @@ public final class Widgets {
         Flip.class,
         Sky.class,
         Catclock.class,
-        Dayclock.class
+        Dayclock.class,
+        Moon.class,
+        Uvsafe.class,
+        Outfit.class,
+        Recap.class
     };
 }

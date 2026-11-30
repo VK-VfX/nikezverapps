@@ -69,13 +69,20 @@ Zamoled is Gradle/Compose and may not build in the sandbox: use a feature branch
 Rules: no snow-only dependencies (owner is in Malaysia: rain, thunder, haze, heat, night, sunrise/sunset are the common moods); do not add install permissions
 (Zamoled was flagged by Play Protect for that); only change wallpapers on a mood change to protect battery.
 
+## Built, waiting for a release (owner approved all seven; next release is a minor bump, 2.6.0)
+- **Commute rain check** (`core/Commute.java`, Store `commute*`, `Jobs.scheduleCommuteAlarm`, `Notifier.commute`): set Out and Home times, trip length, weekdays only. A heads-up goes out 45 min before leaving: "Rain at 5:30, leave early" with a leave-by time. Long-press Out or Home in Settings to switch one trip off.
+- **UV safe-sun timeline** (`core/UvPlan.java`, card + widget "UV today"): hourly bars, cover-up window, rough burn time for fair skin at the peak.
+- **Moon phase** (`core/Moon.java`, card + widget "Moon"): pure maths, no network; lit share, next full/new moon, a stargazing line.
+- **Weekly recap** (`core/Recap.java`, card + widget): the last 7 days from Open-Meteo `past_days=7`, cached 6 h (`Updater.fetchRecap`).
+- **Quick Settings tile** (`android/QuickTile.java`): temperature, "Rain in 20 min" when rain is close; tap opens Purrcast.
+- **What to wear** (`core/Outfit.java`, card + widget, also a line in the morning briefing): tropical first (sunscreen, umbrella), scarf only when it is really cool.
+- **Share this weather** (`android/WeatherShare.java`): a portrait picture saved to Pictures/Purrcast and sent to the share sheet (text only below Android 10).
+JVM checks: `tools/app/skypix/tools/FeaturesTest.java`; look at the new cards with `MODE=extras scripts/preview.sh build/preview`.
+
 ## Other ideas not built yet
-- Commute alerts (user sets leaving times; "rain at 5:30, leave early").
-- Pollen / allergy levels, UV "safe sun time" timeline, moon phase widget.
-- History graph of past temperatures and a weekly recap.
-- Ongoing notification or lock-screen line, Quick Settings tile.
-- Mascot widget that reacts (asleep at night, awake at sunrise, purrs when petted), seasonal costumes, shareable weather card.
-- "What should I wear?" with a cat outfit suggestion.
+- Pollen / allergy levels.
+- Ongoing notification or lock-screen line.
+- Mascot widget that reacts (asleep at night, awake at sunrise, purrs when petted), seasonal costumes.
 - OTA polish: changelog screen, Wi-Fi only installs, rollback. Translations, settings backup/restore.
 
 ## The trinity: Purrcast, Zamoled, Maps and Cats

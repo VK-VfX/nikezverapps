@@ -133,4 +133,12 @@
     <string name="d_catclock">The time, and what the cat is up to right now.</string>
     <string name="w_dayclock">Purrcast · Day clock</string>
     <string name="d_dayclock">A cat walking along the day, with a sunrise or sunset countdown.</string>
+    <string name="w_moon">Purrcast · Moon</string>
+    <string name="d_moon">The real moon phase tonight, how lit it is, and when the next full or new moon comes.</string>
+    <string name="w_uvsafe">Purrcast · UV today</string>
+    <string name="d_uvsafe">A safe-sun timeline: when to cover up and how fast fair skin can burn.</string>
+    <string name="w_outfit">Purrcast · What to wear</string>
+    <string name="d_outfit">A cat models what to wear and carry today: sunscreen, umbrella, scarf.</string>
+    <string name="w_recap">Purrcast · Weekly recap</string>
+    <string name="d_recap">Last week in bars: highs, rainy days and the hottest and wettest day.</string>
 </resources>

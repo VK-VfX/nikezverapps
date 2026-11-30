@@ -9,12 +9,15 @@ public final class Cards {
 
     public static final int NOW = 0, NOW_WIDE = 1, HOURLY = 2, FORECAST = 3, DETAILS = 4, LOCATION = 5, SUN = 6, HEADSUP = 7, ICON = 8,
             LINE_HOURLY = 9, LINE_DAILY = 10, BIG = 11, CLASSIC = 12, RAIN_SOON = 13,
-            CLOCK_BIG = 14, CLOCK_DAY = 15, CLOCK_SKY = 16, CLOCK_FLIP = 17, CLOCK_SCHEDULE = 18;
-    public static final int COUNT = 19;
+            CLOCK_BIG = 14, CLOCK_DAY = 15, CLOCK_SKY = 16, CLOCK_FLIP = 17, CLOCK_SCHEDULE = 18,
+            MOON = 19, UV_SAFE = 20, OUTFIT = 21, RECAP = 22;
+    public static final int COUNT = 23;
 
     public static final class Data {
         public Weather weather;
         public Place place;
+        /** Last week's days for the recap card; null until it has been fetched. */
+        public Recap recap;
         public Units units = new Units(false, false, false);
         public long nowSec;
         /** Dark theme only: draw widgets with no fill (see-through) instead of AMOLED black. */
@@ -46,6 +49,7 @@ public final class Cards {
             case SUN: return new int[]{250, 110};
             case LINE_HOURLY: case LINE_DAILY: case BIG: case RAIN_SOON: case CLOCK_BIG: case CLOCK_FLIP: return new int[]{110, 110};
             case CLOCK_DAY: case CLOCK_SKY: case CLOCK_SCHEDULE: return new int[]{250, 110};
+            case MOON: case UV_SAFE: case OUTFIT: case RECAP: return new int[]{250, 110};
             case CLASSIC: return new int[]{110, 110};
             default: return new int[]{250, 56};
         }
@@ -66,6 +70,10 @@ public final class Cards {
             case BIG: return "Big number";
             case CLASSIC: return "Classic";
             case RAIN_SOON: return "Rain soon";
+            case MOON: return "Moon";
+            case UV_SAFE: return "UV today";
+            case OUTFIT: return "What to wear";
+            case RECAP: return "Weekly recap";
             case CLOCK_BIG: return "Clock";
             case CLOCK_DAY: return "Day clock";
             case CLOCK_SKY: return "Sky clock";
@@ -260,6 +268,10 @@ public final class Cards {
             iconWidget(r, d);
             return;
         }
+        if (kind >= MOON) {
+            extras(r, kind, d);
+            return;
+        }
         Mood m = mood(d);
         if (kind >= CLOCK_BIG && d != null) {
             clocks(r, kind, m, d);
@@ -295,6 +307,7 @@ public final class Cards {
     }
 
     public static String describe(int kind, Data d) {
+        if (kind >= MOON) return describeExtra(kind, d);
         if (kind >= CLOCK_BIG && d != null) {
             int[] t = hms(d, d.tzOffset);
             return "Clock: " + (d.units.h24 ? hourText(t[0], true) + ":" + minText(t[1]) : hourText(t[0], false) + ":" + minText(t[1]) + (t[0] < 12 ? " AM" : " PM")) + ", " + dateText(d, d.tzOffset);
@@ -1631,6 +1644,227 @@ public final class Cards {
         }
     }
 
+
+    // ---- MOON, UV_SAFE, OUTFIT, RECAP ----------------------------------------------------------------------------
+
+    private static final int UV_SAFE_C = 0xFF5BE584, UV_COVER_C = 0xFFFFD23F, UV_HIGH_C = 0xFFFF5A5F, MOON_LIT = 0xFFF4EFD8;
+
+    private static void extras(R r, int kind, Data d) {
+        Mood m = kind == MOON ? CLEAR_NIGHT : kind == UV_SAFE ? CLEAR_DAY : kind == RECAP ? CLOUDY : (d != null && d.ready() ? mood(d) : CLEAR_DAY);
+        base(r, m);
+        if (kind == MOON && d != null) {
+            // the moon needs only the clock, so it works before the first forecast arrives
+            moon(r, d);
+            return;
+        }
+        if (d == null || !d.ready()) {
+            empty(r);
+            return;
+        }
+        switch (kind) {
+            case UV_SAFE: uvSafe(r, d); break;
+            case OUTFIT: outfit(r, d); break;
+            default: recap(r, d); break;
+        }
+    }
+
+    private static String describeExtra(int kind, Data d) {
+        if (kind == MOON && d != null) {
+            Moon.Phase p = Moon.at(d.nowSec);
+            return "Moon: " + p.name + ", " + Moon.percent(p) + " percent lit. " + Moon.next(p) + ".";
+        }
+        if (d == null || !d.ready()) return "Purrcast. Tap to set up.";
+        if (kind == UV_SAFE) {
+            UvPlan.Plan p = UvPlan.today(d.weather, d.nowSec);
+            return "UV today: " + UvPlan.headline(p, d.units, d.weather.utcOffset, d.nowSec) + ". " + UvPlan.detail(p);
+        }
+        if (kind == OUTFIT) {
+            Outfit.Pick o = Outfit.today(d.weather, d.units, d.nowSec);
+            return "What to wear: " + o.title + ". " + o.detail;
+        }
+        return d.recap != null && d.recap.usable() ? "Weekly recap: " + d.recap.headline() + ". " + d.recap.summary(d.units) : "Weekly recap is loading.";
+    }
+
+    /** The moon disc with the real lit shape. Lit on the right while waxing, on the left while waning. */
+    private static void moonDisc(R r, float cx, float cy, float rad, Moon.Phase p) {
+        r.g.glow(cx * r.u, cy * r.u, rad * 2.1f * r.u, 0x38B8C4FF);
+        r.g.fillCircle(cx * r.u, cy * r.u, rad * r.u, 0xFF2B3558);
+        if (p.illumination > 0.015) {
+            int n = 28;
+            double phi = 2 * Math.PI * (p.waxing ? p.fraction : 1 - p.fraction);
+            double k = Math.cos(phi);
+            float[] xs = new float[2 * (n + 1)], ys = new float[2 * (n + 1)];
+            int i = 0;
+            for (int s = 0; s <= n; s++) {
+                double th = Math.PI / 2 - Math.PI * s / n;
+                xs[i] = (float) (cx + rad * Math.cos(th));
+                ys[i++] = (float) (cy - rad * Math.sin(th));
+            }
+            for (int s = 0; s <= n; s++) {
+                double th = -Math.PI / 2 + Math.PI * s / n;
+                xs[i] = (float) (cx + rad * k * Math.cos(th));
+                ys[i++] = (float) (cy - rad * Math.sin(th));
+            }
+            for (int j = 0; j < xs.length; j++) {
+                if (!p.waxing) xs[j] = 2 * cx - xs[j];
+                xs[j] *= r.u;
+                ys[j] *= r.u;
+            }
+            r.g.fillPolygon(xs, ys, MOON_LIT);
+            if (p.illumination > 0.3) {
+                r.g.fillCircle((cx + rad * 0.28f) * r.u, (cy - rad * 0.30f) * r.u, rad * 0.16f * r.u, 0x14000000);
+                r.g.fillCircle((cx - rad * 0.12f) * r.u, (cy + rad * 0.34f) * r.u, rad * 0.2f * r.u, 0x12000000);
+                r.g.fillCircle((cx + rad * 0.42f) * r.u, (cy + rad * 0.22f) * r.u, rad * 0.1f * r.u, 0x12000000);
+            }
+        }
+        r.g.strokeRoundRect((cx - rad) * r.u, (cy - rad) * r.u, (cx + rad) * r.u, (cy + rad) * r.u, rad * r.u, 1f * r.u, 0x30FFFFFF);
+    }
+
+    private static void moon(R r, Data d) {
+        Moon.Phase p = Moon.at(d.nowSec);
+        float w = r.w, h = r.h;
+        float pad = clamp(w * 0.05f, 12, 18);
+        boolean wide = w >= 200;
+        if (wide) {
+            float rad = Math.min(h * 0.32f, 36);
+            float cx = pad + rad + 4, cy = h / 2;
+            moonDisc(r, cx, cy, rad, p);
+            float tx = cx + rad + 18, room = w - tx - pad;
+            r.pix("MOON", tx, pad, 1.3f, Gfx.LEFT, T3);
+            float y = pad + r.pixH(1.3f) + 20;
+            r.text(r.fit(p.name, 18, Gfx.FONT_BOLD, room), tx, y, 18, Gfx.FONT_BOLD, Gfx.LEFT, WHITE);
+            r.text(Moon.percent(p) + "% lit", tx, y + 19, 13.5f, Gfx.FONT_MEDIUM, Gfx.LEFT, T2);
+            r.text(r.fit(Moon.next(p), 12.5f, Gfx.FONT_REGULAR, room), tx, y + 37, 12.5f, Gfx.FONT_REGULAR, Gfx.LEFT, T3);
+            if (h >= 100) r.text(r.fit(Moon.skyNote(p), 11.5f, Gfx.FONT_REGULAR, room), tx, y + 54, 11.5f, Gfx.FONT_REGULAR, Gfx.LEFT, T3);
+        } else {
+            float rad = Math.min(w * 0.27f, h * 0.27f);
+            float cx = w / 2, cy = pad + rad + 2;
+            moonDisc(r, cx, cy, rad, p);
+            float y = cy + rad + 18;
+            r.text(r.fit(p.name, 14, Gfx.FONT_BOLD, w - pad * 2), cx, y, 14, Gfx.FONT_BOLD, Gfx.CENTER, WHITE);
+            r.text(Moon.percent(p) + "% lit", cx, y + 15, 12, Gfx.FONT_MEDIUM, Gfx.CENTER, T2);
+        }
+    }
+
+    private static int uvColor(int level) {
+        return level == UvPlan.HIGH ? UV_HIGH_C : level == UvPlan.COVER ? UV_COVER_C : UV_SAFE_C;
+    }
+
+    private static void uvSafe(R r, Data d) {
+        Weather wx = d.weather;
+        UvPlan.Plan p = UvPlan.today(wx, d.nowSec);
+        float w = r.w, h = r.h;
+        float pad = clamp(w * 0.05f, 12, 18);
+        boolean wide = w >= 200;
+        r.pix("UV TODAY", pad, pad, 1.3f, Gfx.LEFT, T3);
+        float y = pad + r.pixH(1.3f) + (wide ? 19 : 17);
+        if (p.empty()) {
+            r.text("No UV data yet", pad, y, 15, Gfx.FONT_BOLD, Gfx.LEFT, WHITE);
+            return;
+        }
+        String head = wide ? UvPlan.headline(p, d.units, wx.utcOffset, d.nowSec) : UvPlan.shortHeadline(p, d.units, wx.utcOffset, d.nowSec);
+        r.text(r.fit(head, wide ? 17 : 13, Gfx.FONT_BOLD, w - pad * 2), pad, y, wide ? 17 : 13, Gfx.FONT_BOLD, Gfx.LEFT, WHITE);
+        boolean detail = h >= 150;
+        float labelH = 14;
+        float bottom = h - pad - labelH - (detail ? 40 : 0);
+        float top = y + 12;
+        float areaH = Math.max(20, bottom - top);
+        int n = p.slots.size();
+        float gap = n > 12 ? 2 : 3;
+        float bw = (w - pad * 2 - gap * (n - 1)) / n;
+        for (int i = 0; i < n; i++) {
+            UvPlan.Slot s = p.slots.get(i);
+            float bh = Math.max(4, areaH * (float) Math.min(1.0, s.uv / 12.0));
+            float x = pad + i * (bw + gap);
+            boolean past = s.at + 3600 <= d.nowSec;
+            boolean cur = d.nowSec >= s.at && d.nowSec < s.at + 3600;
+            int c = uvColor(s.level);
+            r.rect(x, bottom - bh, x + bw, bottom, Math.min(3, bw / 2), cur ? c : alpha(c, past ? 0x55 : 0xB8));
+            if (cur) r.g.fillCircle((x + bw / 2) * r.u, (bottom + 5) * r.u, 1.8f * r.u, WHITE);
+        }
+        r.pix(d.units.time(p.slots.get(0).at, wx.utcOffset, false).replace(" AM", "a").replace(" PM", "p"), pad, bottom + 8, 1.15f, Gfx.LEFT, T3);
+        r.pix(d.units.time(p.slots.get(n - 1).at, wx.utcOffset, false).replace(" AM", "a").replace(" PM", "p"), w - pad, bottom + 8, 1.15f, Gfx.RIGHT, T3);
+        if (wide && n > 4) r.pix("PEAK " + Math.round(p.peakUv), pad + (w - pad * 2) * (float) (p.peakAt - p.slots.get(0).at) / Math.max(3600f, p.slots.get(n - 1).at - p.slots.get(0).at), bottom + 8, 1.15f, Gfx.CENTER, T2);
+        if (detail) {
+            String dt = UvPlan.detail(p);
+            if (!wide && dt.indexOf(". ") > 0) dt = dt.substring(0, dt.indexOf(". "));
+            java.util.List<String> lines = r.wrap(dt, 12, Gfx.FONT_REGULAR, w - pad * 2, 2);
+            for (int i = 0; i < lines.size(); i++) r.text(lines.get(i), pad, h - pad - (lines.size() - 1) * 14 + i * 14, 12, Gfx.FONT_REGULAR, Gfx.LEFT, T2);
+        }
+    }
+
+    private static void outfit(R r, Data d) {
+        Outfit.Pick o = Outfit.today(d.weather, d.units, d.nowSec);
+        float w = r.w, h = r.h;
+        float pad = clamp(w * 0.05f, 12, 18);
+        boolean wide = w >= 200;
+        r.pix(wide ? "WHAT TO WEAR" : "WEAR", pad, pad, 1.3f, Gfx.LEFT, T3);
+        float top = pad + r.pixH(1.3f) + 8;
+        float isz = wide ? Math.min(h - top - pad, 62) : 42;
+        float tx = wide ? pad + isz + 12 : pad;
+        float ty = wide ? top : top + isz + 4;
+        r.icon(o.cat, pad, top, isz);
+        float room = w - tx - pad;
+        float ts = wide ? 16.5f : 14;
+        java.util.List<String> head = r.wrap(o.title, ts, Gfx.FONT_BOLD, room, 2);
+        float y = ty + ts;
+        for (int i = 0; i < head.size(); i++, y += ts + 2) r.text(head.get(i), tx, y, ts, Gfx.FONT_BOLD, Gfx.LEFT, WHITE);
+        float is = 12.5f;
+        int fit = (int) Math.max(1, Math.floor((h - pad - y) / (is + 4)));
+        for (int i = 0; i < o.items.size() && i < fit; i++, y += is + 4) {
+            r.g.fillCircle((tx + 2.5f) * r.u, (y - is * 0.34f + 1) * r.u, 1.8f * r.u, T3);
+            r.text(r.fit(o.items.get(i), is, Gfx.FONT_REGULAR, room - 10), tx + 10, y + 1, is, Gfx.FONT_REGULAR, Gfx.LEFT, T2);
+        }
+    }
+
+    private static void recap(R r, Data d) {
+        float w = r.w, h = r.h;
+        float pad = clamp(w * 0.05f, 12, 18);
+        boolean wide = w >= 200;
+        Recap rc = d.recap;
+        r.pix("LAST 7 DAYS", pad, pad, 1.3f, Gfx.LEFT, T3);
+        float y = pad + r.pixH(1.3f) + (wide ? 19 : 17);
+        if (rc == null || !rc.usable()) {
+            r.text(rc == null ? "Gathering last week" : "Not enough days yet", pad, y, 15, Gfx.FONT_BOLD, Gfx.LEFT, WHITE);
+            return;
+        }
+        r.text(r.fit(rc.headline(), wide ? 17 : 14.5f, Gfx.FONT_BOLD, w - pad * 2), pad, y, wide ? 17 : 14.5f, Gfx.FONT_BOLD, Gfx.LEFT, WHITE);
+        boolean sum = h >= 150;
+        float labelH = 14;
+        float bottom = h - pad - labelH - (sum ? 36 : 0);
+        float top = y + 12;
+        float areaH = Math.max(24, bottom - top);
+        int n = rc.day.length;
+        double lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE, rainMax = 1;
+        for (int i = 0; i < n; i++) {
+            if (!Double.isNaN(rc.max[i])) hi = Math.max(hi, rc.max[i]);
+            if (!Double.isNaN(rc.min[i])) lo = Math.min(lo, rc.min[i]);
+            if (!Double.isNaN(rc.rain[i])) rainMax = Math.max(rainMax, rc.rain[i]);
+        }
+        if (hi < lo) { lo = 20; hi = 35; }
+        double span = Math.max(4, hi - lo);
+        float gap = 4;
+        float bw = (w - pad * 2 - gap * (n - 1)) / n;
+        float tempH = areaH - 8;
+        int hot = rc.hottest();
+        for (int i = 0; i < n; i++) {
+            float x = pad + i * (bw + gap);
+            double mx = Double.isNaN(rc.max[i]) ? lo : rc.max[i], mn = Double.isNaN(rc.min[i]) ? lo : rc.min[i];
+            float yTop = bottom - 6 - tempH * (float) ((mx - lo) / span);
+            float yBot = bottom - 6 - tempH * (float) ((mn - lo) / span);
+            r.rect(x, yTop, x + bw, Math.max(yTop + 4, yBot), Math.min(4, bw / 2), i == hot ? HI : alpha(HI, 0x90));
+            double rn = Double.isNaN(rc.rain[i]) ? 0 : rc.rain[i];
+            if (rn >= 1.0) {
+                float dh = 3 + 7 * (float) Math.min(1, rn / rainMax);
+                r.rect(x + bw * 0.2f, bottom - dh + 3, x + bw * 0.8f, bottom + 3, 1.5f, POP);
+            }
+            r.pix(rc.dayName(i).substring(0, 1), x + bw / 2, bottom + 8, 1.15f, Gfx.CENTER, i == n - 1 ? T2 : T3);
+        }
+        if (sum) {
+            java.util.List<String> lines = r.wrap(rc.summary(d.units), 12, Gfx.FONT_REGULAR, w - pad * 2, 2);
+            for (int i = 0; i < lines.size(); i++) r.text(lines.get(i), pad, h - pad - (lines.size() - 1) * 14 + i * 14 + 2, 12, Gfx.FONT_REGULAR, Gfx.LEFT, T2);
+        }
+    }
 
     // ---- ICON (1x1, 2x1, 2x2): no card, just the weather and the temperature ------------------------------------
 

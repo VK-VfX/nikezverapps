@@ -85,6 +85,10 @@ UNIFIED = [
     ('sky', 'CLOCK_SKY', 4, 2, 'Sky clock', 'A sky that follows the real time of day, with the sun or moon.', (2, 2), (4, 4)),
     ('catclock', 'CLOCK_SCHEDULE', 4, 2, 'Cat schedule', 'The time, and what the cat is up to right now.', (4, 2), (4, 4)),
     ('dayclock', 'CLOCK_DAY', 4, 2, 'Day clock', 'A cat walking along the day, with a sunrise or sunset countdown.', (4, 2), (4, 4)),
+    ('moon', 'MOON', 2, 2, 'Moon', 'The real moon phase tonight, how lit it is, and when the next full or new moon comes.', (2, 2), (4, 4)),
+    ('uvsafe', 'UV_SAFE', 4, 2, 'UV today', 'A safe-sun timeline: when to cover up and how fast fair skin can burn.', (2, 2), (4, 4)),
+    ('outfit', 'OUTFIT', 4, 2, 'What to wear', 'A cat models what to wear and carry today: sunscreen, umbrella, scarf.', (2, 2), (4, 4)),
+    ('recap', 'RECAP', 4, 2, 'Weekly recap', 'Last week in bars: highs, rainy days and the hottest and wettest day.', (2, 2), (4, 4)),
 ]
 EXTRA = {}
 for u in UNIFIED:

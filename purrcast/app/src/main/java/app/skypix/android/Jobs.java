@@ -30,10 +30,10 @@ import java.util.Calendar;
 public final class Jobs {
     private Jobs() {}
 
-    static final int ID_PERIODIC = 1, ID_KICK = 2, ID_NEWS = 3, ID_MORNING = 4;
+    static final int ID_PERIODIC = 1, ID_KICK = 2, ID_NEWS = 3, ID_MORNING = 4, ID_COMMUTE = 5;
     /** The Cat News bulletin goes out on every Nth hour of the day. */
     static final int NEWS_EVERY_HOURS = 2;
-    static final String ACTION_NEWS = "app.skypix.NEWS", ACTION_MORNING = "app.skypix.MORNING";
+    static final String ACTION_NEWS = "app.skypix.NEWS", ACTION_MORNING = "app.skypix.MORNING", ACTION_COMMUTE = "app.skypix.COMMUTE";
     private static final long PERIOD_MS = 30 * 60 * 1000L;
 
     /** Makes the scheduled work match what's enabled: widgets present, alerts, hourly briefing. */
@@ -50,7 +50,7 @@ public final class Jobs {
         // each step is isolated so one failure can never stop the others (the unlock listener most of all)
         try {
             JobScheduler js = (JobScheduler) app.getSystemService(Context.JOB_SCHEDULER_SERVICE);
-            boolean needData = WidgetUpdater.count(app) > 0 || Store.alerts(app) || Store.hourly(app) || Store.morning(app);
+            boolean needData = WidgetUpdater.count(app) > 0 || Store.alerts(app) || Store.hourly(app) || Store.morning(app) || Store.commute(app);
             if (needData && Store.anyLocation(app)) {
                 if (js.getPendingJob(ID_PERIODIC) == null) {
                     js.schedule(new JobInfo.Builder(ID_PERIODIC, new ComponentName(app, UpdateService.class))
@@ -70,6 +70,8 @@ public final class Jobs {
             else cancelAlarm(app, ACTION_NEWS, 0);
             if (Store.morning(app) && Store.anyLocation(app)) scheduleMorningAlarm(app);
             else cancelAlarm(app, ACTION_MORNING, 1);
+            if (Store.commute(app) && Store.anyLocation(app)) scheduleCommuteAlarm(app);
+            else cancelAlarm(app, ACTION_COMMUTE, 2);
         } catch (Throwable t) {
             Ui.report("Jobs.alarm", t);
         }
@@ -136,6 +138,35 @@ public final class Jobs {
         set(app, c.getTimeInMillis(), alarmIntent(app, ACTION_MORNING, 1));
     }
 
+    /** Next commute heads-up: {@link Store#COMMUTE_LEAD_MIN} minutes before the earliest enabled leave time (skipping weekends if chosen). */
+    static void scheduleCommuteAlarm(Context app) {
+        long now = System.currentTimeMillis();
+        long best = Long.MAX_VALUE;
+        int[] mins = {Store.commuteOut(app), Store.commuteBack(app)};
+        boolean[] on = {Store.commuteOutOn(app), Store.commuteBackOn(app)};
+        for (int slot = 0; slot < 2; slot++) {
+            if (!on[slot]) continue;
+            for (int day = 0; day < 8; day++) {
+                Calendar c = Calendar.getInstance();
+                c.add(Calendar.DAY_OF_YEAR, day);
+                c.set(Calendar.HOUR_OF_DAY, mins[slot] / 60);
+                c.set(Calendar.MINUTE, mins[slot] % 60);
+                c.set(Calendar.SECOND, 0);
+                c.set(Calendar.MILLISECOND, 0);
+                if (Store.commuteWeekdays(app)) {
+                    int dow = c.get(Calendar.DAY_OF_WEEK);
+                    if (dow == Calendar.SATURDAY || dow == Calendar.SUNDAY) continue;
+                }
+                long at = c.getTimeInMillis() - Store.COMMUTE_LEAD_MIN * 60000L;
+                if (at <= now + 20000L) continue;
+                best = Math.min(best, at);
+                break;
+            }
+        }
+        if (best == Long.MAX_VALUE) cancelAlarm(app, ACTION_COMMUTE, 2);
+        else set(app, best, alarmIntent(app, ACTION_COMMUTE, 2));
+    }
+
     private static void set(Context app, long at, PendingIntent pi) {
         AlarmManager am = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
         am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
@@ -165,6 +196,8 @@ public final class Jobs {
                             Updater.runNews(app);
                         } else if (id == ID_MORNING) {
                             Updater.runMorning(app);
+                        } else if (id == ID_COMMUTE) {
+                            Updater.runCommute(app);
                         } else {
                             Updater.run(app, Store.background(app), 8000, id == ID_KICK ? 5 * 60 * 1000L : 15 * 60 * 1000L);
                         }
@@ -320,6 +353,11 @@ public final class Jobs {
                     if (Store.morning(app)) {
                         scheduleMorningAlarm(app);
                         scheduleJob(app, ID_MORNING);
+                    }
+                } else if (ACTION_COMMUTE.equals(action)) {
+                    if (Store.commute(app)) {
+                        scheduleCommuteAlarm(app);
+                        scheduleJob(app, ID_COMMUTE);
                     }
                 } else if (Store.hourly(app)) {
                     scheduleNewsAlarm(app);

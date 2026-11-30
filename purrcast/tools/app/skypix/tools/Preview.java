@@ -139,6 +139,16 @@ public final class Preview {
         java.nio.file.Files.write(out.toPath(), xml.toString().getBytes("UTF-8"));
     }
 
+    static app.skypix.core.Recap sampleRecap() {
+        try {
+            return app.skypix.core.Recap.parse("{\"utc_offset_seconds\":-18000,\"daily\":{\"time\":[\"2026-11-08\",\"2026-11-09\",\"2026-11-10\",\"2026-11-11\",\"2026-11-12\",\"2026-11-13\",\"2026-11-14\",\"2026-11-15\"],"
+                    + "\"weather_code\":[63,1,1,63,63,3,80,1],\"temperature_2m_max\":[31,34,33,30,29,32,33,34],\"temperature_2m_min\":[24,24,25,24,24,24,25,25],"
+                    + "\"precipitation_sum\":[12,0,0,8,20,1,5,0],\"uv_index_max\":[9,11,10,7,6,8,9,10]}}");
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         File dir = new File(args.length > 1 ? args[1] : "build/preview");
         String mode = args.length > 0 ? args[0] : "sheets";
@@ -173,6 +183,28 @@ public final class Preview {
             g.dispose();
             dir.mkdirs();
             ImageIO.write(img, "png", new File(dir, "anim.png"));
+        } else if (mode.equals("extras")) {
+            float u = 2.4f;
+            int[][] sz = {{110, 110}, {250, 110}, {250, 180}, {110, 180}};
+            int[] kinds = {Cards.MOON, Cards.UV_SAFE, Cards.OUTFIT, Cards.RECAP};
+            String[] sc = {"clear", "rain"};
+            int cellW = 270, cellH = 200;
+            BufferedImage img = new BufferedImage(Math.round(cellW * sz.length * u), Math.round(cellH * kinds.length * u * sc.length), BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = img.createGraphics();
+            g.drawImage(backdrop(img.getWidth(), img.getHeight(), true, true), 0, 0, null);
+            for (int s2 = 0; s2 < sc.length; s2++) {
+                Cards.Data d = Samples.data(sc[s2], false, false);
+                d.recap = sampleRecap();
+                for (int k = 0; k < kinds.length; k++) {
+                    for (int z = 0; z < sz.length; z++) {
+                        BufferedImage w = render(kinds[k], sz[z][0], sz[z][1], u, true, d);
+                        g.drawImage(w, Math.round((z * cellW + 8) * u), Math.round(((s2 * kinds.length + k) * cellH + 8) * u), null);
+                    }
+                }
+            }
+            g.dispose();
+            dir.mkdirs();
+            ImageIO.write(img, "png", new File(dir, "extras.png"));
         } else if (mode.equals("icons")) {
             icons(dir);
         } else if (mode.equals("headsup")) {
@@ -409,6 +441,7 @@ public final class Preview {
             }
         } else if (mode.equals("previews")) {
             Cards.Data d = Samples.data("clear", false, false);
+            d.recap = sampleRecap();
             dir.mkdirs();
             for (int v = 0; v < app.skypix.core.Variants.COUNT; v++) {
                 BufferedImage img = render(app.skypix.core.Variants.KIND[v], app.skypix.core.Variants.widthDp(v), app.skypix.core.Variants.heightDp(v), 2f, false, d);

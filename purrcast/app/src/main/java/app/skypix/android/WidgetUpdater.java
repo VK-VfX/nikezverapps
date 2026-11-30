@@ -59,7 +59,7 @@ final class WidgetUpdater {
     }
 
     static boolean isClock(int variant) {
-        return Variants.KIND[variant] >= Cards.CLOCK_BIG;
+        return Variants.KIND[variant] >= Cards.CLOCK_BIG && Variants.KIND[variant] <= Cards.CLOCK_SCHEDULE;
     }
 
     static int clockCount(Context ctx) {

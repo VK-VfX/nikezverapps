@@ -61,6 +61,42 @@ final class Store {
     static int quietEnd(Context c) { return sp(c).getInt("qe", 7); }
     static void setQuietHours(Context c, int start, int end) { sp(c).edit().putInt("qs", start).putInt("qe", end).apply(); }
 
+    // ---- commute rain check: "rain at 5:30, leave early" ----
+    static boolean commute(Context c) { return sp(c).getBoolean("commute", false); }
+    static void setCommute(Context c, boolean v) { sp(c).edit().putBoolean("commute", v).apply(); }
+    /** Minutes after midnight (phone clock) that you set off to work / head home. */
+    static int commuteOut(Context c) { return sp(c).getInt("commute_out", 8 * 60); }
+    static int commuteBack(Context c) { return sp(c).getInt("commute_back", 18 * 60); }
+    static void setCommuteTimes(Context c, int out, int back) { sp(c).edit().putInt("commute_out", out).putInt("commute_back", back).apply(); }
+    static boolean commuteOutOn(Context c) { return sp(c).getBoolean("commute_out_on", true); }
+    static boolean commuteBackOn(Context c) { return sp(c).getBoolean("commute_back_on", true); }
+    static void setCommuteSlots(Context c, boolean out, boolean back) { sp(c).edit().putBoolean("commute_out_on", out).putBoolean("commute_back_on", back).apply(); }
+    /** Trip length in minutes. */
+    static int commuteTrip(Context c) { return sp(c).getInt("commute_trip", 40); }
+    static void setCommuteTrip(Context c, int m) { sp(c).edit().putInt("commute_trip", m).apply(); }
+    static boolean commuteWeekdays(Context c) { return sp(c).getBoolean("commute_weekdays", true); }
+    static void setCommuteWeekdays(Context c, boolean v) { sp(c).edit().putBoolean("commute_weekdays", v).apply(); }
+    /** How long before leaving the heads-up arrives. */
+    static final int COMMUTE_LEAD_MIN = 45;
+
+    // ---- last week (for the weekly recap card) ----
+    static synchronized void saveRecap(Context c, String json, long at) {
+        sp(c).edit().putString("recap", json).putLong("recap_at", at).apply();
+    }
+
+    static long recapAt(Context c) { return sp(c).getLong("recap_at", 0L); }
+
+    static synchronized app.skypix.core.Recap loadRecap(Context c) {
+        String j = sp(c).getString("recap", null);
+        if (j == null) return null;
+        try {
+            app.skypix.core.Recap r = app.skypix.core.Recap.parse(j);
+            return r.usable() ? r : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     // ---- Material You colours (Android 12+) ----
     static boolean materialYou(Context c) { return sp(c).getBoolean("you", false); }
     static void setMaterialYou(Context c, boolean v) { sp(c).edit().putBoolean("you", v).apply(); }
@@ -141,7 +177,7 @@ final class Store {
         return app.skypix.core.SaveCode.encode(app.skypix.core.SaveCode.PRC, loadProgress(c).toPayload());
     }
 
-    private static final String[] BACKUP_SETTINGS = {"alerts", "animate", "auto_update", "cats", "clear_dark", "hourly", "morning", "morning_hour", "qe", "qs", "quiet", "temp", "you", "hero_on"};
+    private static final String[] BACKUP_SETTINGS = {"alerts", "animate", "auto_update", "cats", "clear_dark", "hourly", "morning", "morning_hour", "qe", "qs", "quiet", "temp", "you", "hero_on", "commute", "commute_out", "commute_back", "commute_out_on", "commute_back_on", "commute_trip", "commute_weekdays"};
 
     /** The optional full backup: the code, saved places and a few settings. No location history, nothing else. */
     static String backupJson(Context c) throws org.json.JSONException {
@@ -318,6 +354,7 @@ final class Store {
         Cards.Data d = new Cards.Data();
         d.weather = loadWeather(c);
         d.place = loadPlace(c);
+        d.recap = loadRecap(c);
         d.units = units(c);
         d.nowSec = System.currentTimeMillis() / 1000L;
         d.tzOffset = java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000;

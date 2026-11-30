@@ -3,6 +3,7 @@ package app.skypix.android;
 import android.content.Context;
 import app.skypix.core.HeroMood;
 import app.skypix.core.Insights;
+import app.skypix.core.Recap;
 import app.skypix.core.Wmo;
 import android.location.Location;
 
@@ -54,8 +55,10 @@ final class Updater {
                 fetch(app, place);
             }
 
+            fetchRecap(app, place);
             refreshSaved(app, Store.visible);
             WidgetUpdater.updateAll(app);
+            QuickTile.poke(app);
             Weather w = Store.loadWeather(app);
             if (w != null) {
                 long now = System.currentTimeMillis() / 1000L;
@@ -75,6 +78,32 @@ final class Updater {
         Place p = Store.loadPlace(app);
         if ((ok || w != null) && w != null && p != null) Notifier.news(app, p, w);
         AppUpdate.checkQuietly(app);
+    }
+
+    /** Commute rain check entry point: a fresh forecast, then the heads-up if rain meets the trip. */
+    static void runCommute(Context ctx) {
+        Context app = ctx.getApplicationContext();
+        boolean ok = run(app, Store.visible || Store.background(app), 8000, 10 * 60 * 1000L);
+        Weather w = Store.loadWeather(app);
+        Place p = Store.loadPlace(app);
+        if ((ok || w != null) && w != null && p != null) Notifier.commute(app, p, w);
+    }
+
+    /** Last week's days for the recap card: refreshed every 6 hours, or when the place changes. */
+    private static void fetchRecap(Context app, Place place) {
+        try {
+            String key = String.format(Locale.US, "%.2f,%.2f", place.lat, place.lon);
+            long age = System.currentTimeMillis() - Store.recapAt(app);
+            if (age < 6 * 3600 * 1000L && key.equals(Store.prefs(app).getString("recap_key", "")) && Store.loadRecap(app) != null) return;
+            String json = Net.get(Recap.url(place.lat, place.lon));
+            if (Recap.parse(json).usable()) {
+                Store.saveRecap(app, json, System.currentTimeMillis());
+                Store.prefs(app).edit().putString("recap_key", key).apply();
+            }
+        } catch (Exception e) {
+            // offline or API hiccup: keep the last recap
+            Diag.log("recap", "fetch failed: " + e);
+        }
     }
 
     /** Morning briefing entry point. */
