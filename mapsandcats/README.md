@@ -39,6 +39,10 @@ Walking only. Cats (Google Noto emoji artwork — the Gboard set) spawn around y
 ## Personalization
 Home / Work / up to 5 favorites, recent searches, last 20 trips — plain `localStorage`.
 
+## Weather on your trips
+- **Weather chip:** every destination shows a small chip (temperature, chance of rain), for the time you would arrive once a route exists. Home and Work in the quick list get one too. Same free Open-Meteo forecast Purrcast uses, cached for 15 minutes.
+- **Commute rain check:** set Home and Work (the star on any place), then *Settings → Commute rain check* with your two leave times and the trip length. About 45 minutes before you leave you get "Rain at 5:30, leave early" with a set-off time that beats the rain (or "take an umbrella"). The rules live in `commute.js` (tested by `tools/commute.test.js`) and are mirrored in Java by `CommuteAlerts.java`, so the Android app alerts you while it is closed (alarm + notification; the only new permissions are notifications and re-arming after a restart). In a browser the heads-up shows as a banner while the page is open.
+
 ## Install & updates (not via Google Play)
 - **PWA:** host the folder statically (HTTPS), open in Chrome → ⋮ → Install app. OTA: installed copies check for a new version on launch/every 30 min; **Settings → Check for updates**. Ship one with `./bump-version.sh 1.1.0 "notes"`.
 - **APK:** `android/` is a small WebView wrapper bundling the app. Built entirely in GitHub Actions (`.github/workflows/apk.yml`, run **Build APK**) — no local Android SDK needed. Debug-signed, sideloadable.

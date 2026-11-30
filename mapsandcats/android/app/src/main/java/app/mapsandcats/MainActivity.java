@@ -31,7 +31,7 @@ import androidx.webkit.WebViewAssetLoader;
 /** Thin shell: serves the bundled Maps and Cats web app and forwards the location permission. */
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
-    private static final int REQ_LOC = 7;
+    private static final int REQ_LOC = 7, REQ_NOTIF = 8;
     private WebView web;
     private String pendingOrigin;
     private GeolocationPermissions.Callback pendingCb;
@@ -262,6 +262,17 @@ public class MainActivity extends Activity {
         }
     }
     /** Exposed to the page as window.AndroidTTS */
+    /** Exposed to the page as window.AndroidCommute: the commute rain check keeps working while the app is closed. */
+    private class CommuteBridge {
+        @JavascriptInterface public void configure(String json) { CommuteAlerts.configure(getApplicationContext(), json); }
+        @JavascriptInterface public void requestNotifications() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+                    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
+            });
+        }
+    }
+
     private class TtsBridge {
         @JavascriptInterface public boolean ready() { return ttsReady; }
         @JavascriptInterface public void stop() { runOnUiThread(() -> { ttsQueue.clear(); if (ttsReady) tts.stop(); }); }
@@ -326,6 +337,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new UpdateBridge(), "AndroidUpdater");
         web.addJavascriptInterface(new TrioBridge(), "AndroidTrio");
         web.addJavascriptInterface(new WebBridge(), "AndroidWeb");
+        web.addJavascriptInterface(new CommuteBridge(), "AndroidCommute");
         captureLink(getIntent());
         web.loadUrl("https://" + HOST + "/index.html");
     }

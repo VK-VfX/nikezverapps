@@ -24,12 +24,14 @@ const S = Object.assign({
   voice: { on: true, name: '' },
   servers: { photon: '', nominatim: '', osrm: '' },
   saved: { home: null, work: null, favs: [] }, recents: [], trips: [], country: null, streak: null,
+  commute: { on: false, out: '08:00', back: '18:00', trip: 40, weekdays: true, seen: {} },
 }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
 S.voice = Object.assign({ on: true, name: '' }, S.voice);
 S.servers = Object.assign({ photon: '', nominatim: '', osrm: '' }, S.servers); delete S.servers.traffic; delete S.traffic; delete S.trafficKey; delete S.trafficProv;
 S.saved = Object.assign({ home: null, work: null, favs: [] }, S.saved);
 S.streak = Object.assign(newStreak(), S.streak);
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+S.commute = Object.assign({ on: false, out: '08:00', back: '18:00', trip: 40, weekdays: true, seen: {} }, S.commute);
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} clearTimeout(window.__cT); window.__cT = setTimeout(() => { try { syncNativeCommute(); } catch {} }, 1500); };
 
 let me = null;           // {lat, lon, acc, ts}
 let following = false;
@@ -608,20 +610,39 @@ function catSay(kind, text) {
 
 /* Weather where you are going, for the time you will get there (the same free forecast Purrcast uses). */
 const wxCache = {};
+/* The free Open-Meteo hourly forecast for a point, cached for 15 minutes (shared by the arrival line, the chips and the commute check). */
+async function fetchWx(lat, lon) {
+  const key = (+lat).toFixed(2) + ',' + (+lon).toFixed(2);
+  if (wxCache[key] && Date.now() - wxCache[key].t < 15 * 60000) return wxCache[key].j;
+  const j = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,precipitation_probability,precipitation,weather_code&timezone=auto&forecast_days=2`)).json();
+  if (!j || !j.hourly) throw new Error('no forecast');
+  wxCache[key] = { t: Date.now(), j };
+  return j;
+}
+const wxIcon = c => ic(c.rain ? 'rain' : c.code <= 1 ? 'sun' : 'cloud');
+const chipText = c => c.rain ? `${c.pop}% rain · ${c.t}°` : `${c.t}° · dry`;
+/* A small weather chip on the destination: the weather where you are going, at the time you would get there (now until a route is planned). */
+async function showDestChip(place) {
+  const el = $('#destChip'); el.hidden = true; el.classList.remove('wet'); if (!place) return;
+  try {
+    const j = await fetchWx(place.lat, place.lon), r = nav.routes[nav.sel], c = Commute.chip(j, Date.now() + (r ? (r.duration || 0) * 1000 : 0));
+    if (!c || nav.dest !== place) return;
+    el.innerHTML = `${wxIcon(c)} ${chipText(c)}`; el.classList.toggle('wet', c.rain); el.title = r ? 'Weather when you arrive' : 'Weather there now'; el.hidden = false;
+  } catch {}
+}
 async function destWeather() {
   const r = nav.routes[nav.sel], d = nav.dest, el = $('#destWx'); nav.wx = null; el.textContent = ''; el.classList.remove('wet'); $('#tripWx').textContent = '—';
   if (!r || !d) return;
   const key = d.lat.toFixed(2) + ',' + d.lon.toFixed(2);
   try {
-    let j = wxCache[key] && Date.now() - wxCache[key].t < 15 * 60000 ? wxCache[key].j : null;
-    if (!j) { j = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${d.lat}&longitude=${d.lon}&hourly=temperature_2m,precipitation_probability,weather_code&timezone=auto&forecast_days=2`)).json(); wxCache[key] = { t: Date.now(), j }; }
+    const j = await fetchWx(d.lat, d.lon);
     const arrive = Date.now() + (r.duration || 0) * 1000, off = (j.utc_offset_seconds || 0) * 1000; let best = 0, bd = Infinity;
     j.hourly.time.forEach((t, i) => { const dd = Math.abs(Date.parse(t + 'Z') - off - arrive); if (dd < bd) { bd = dd; best = i; } });
     const pop = Math.round(j.hourly.precipitation_probability[best] ?? 0), code = j.hourly.weather_code[best], t = Math.round(j.hourly.temperature_2m[best]);
     const rain = pop >= 50 || (code >= 51 && code <= 67) || (code >= 80 && code <= 99), storm = code >= 95;
     nav.wx = { rain, pop, t };
     el.innerHTML = rain ? `${ic('rain')} Rain likely when you arrive · ${pop}% · ${t}°` : `${ic(code <= 1 ? 'sun' : 'cloud')} ${t}° and dry when you arrive${pop >= 20 ? ` (${pop}% chance of rain)` : ''}`;
-    el.classList.toggle('wet', rain); $('#tripWx').textContent = `${pop}%`; $('#tripWx').parentElement.classList.toggle('wet', rain);
+    showDestChip(d); el.classList.toggle('wet', rain); $('#tripWx').textContent = `${pop}%`; $('#tripWx').parentElement.classList.toggle('wet', rain);
   } catch { el.textContent = ''; }
 }
 
@@ -1050,7 +1071,11 @@ function showQuick() {
   if (S.saved.work) items.push({ ...S.saved.work, icon: ic('work'), sub: 'Work' });
   S.saved.favs.forEach(f => items.push({ ...f, icon: ic('star') }));
   S.recents.forEach(r => items.push({ ...r, icon: ic('clock') }));
-  if (items.length) showList(items, ''); else resEl.hidden = true;
+  if (items.length) { showList(items, ''); items.forEach((it, i) => { if (it.sub === 'Home' || it.sub === 'Work') addListChip(resEl.children[i], it); }); } else resEl.hidden = true;
+}
+async function addListChip(li, p) {
+  if (!li) return;
+  try { const c = Commute.chip(await fetchWx(p.lat, p.lon), Date.now()); if (c && li.isConnected) { const s = document.createElement('span'); s.className = 'li-wx' + (c.rain ? ' wet' : ''); s.textContent = chipText(c); li.querySelector('.li-main').append(s); } } catch {}
 }
 qEl.addEventListener('focus', () => { if (!qEl.value.trim()) showQuick(); });
 qEl.addEventListener('input', () => {
@@ -1139,7 +1164,7 @@ async function selectPlace(place, opts = {}) {
   if (!me && !firstFix.done) { toast('Waiting for your location…'); startLocation(); }
   nav.dest = place; nav.wps = []; nav.routes = []; nav.sel = 0;
   nav.mode = quest.on ? 'foot' : (nav.mode || 'car');
-  $('#destName').textContent = place.name; $('#destSub').textContent = place.sub || '';
+  $('#destName').textContent = place.name; $('#destSub').textContent = place.sub || ''; showDestChip(place);
   $('#nearbyView').hidden = true; $('#navView').hidden = false; $('#steps').hidden = true; $('#saveMenu').hidden = true;
   $('#sheet').classList.remove('collapsed');
   $('#alts').innerHTML = ''; $('#routeSummary').innerHTML = ''; $('#estNote').textContent = ''; clearRouteChips();
@@ -1603,7 +1628,7 @@ function syncUI() {
   $('#themeHint').textContent = { dark: 'Pitch-black AMOLED. Easy on the eyes and battery.', light: 'Bright and clean for daylight.', quest: 'Walking only. Cats spawn on the map — tap or stroll past them for XP.' }[S.theme];
   $('#weight').value = S.weight; $('#simToggle').checked = S.sim; $('#speedoToggle').checked = S.speedo !== false; $('#vehicleSel').value = S.vehicle || 'arrow'; $('#catVoiceToggle').checked = S.catVoice !== false; $('#limitToggle').checked = S.limitSign !== false; $('#meowAt').value = S.meowAt; $('#verLabel').textContent = 'v' + APP_VERSION; $('#aboutVer').textContent = 'Version ' + APP_VERSION;
   $('#srvPhoton').value = S.servers.photon; $('#srvNominatim').value = S.servers.nominatim; $('#srvOsrm').value = S.servers.osrm;
-  syncMute();
+  syncMute(); syncCommuteUI();
 }
 function openDrawer(o) { $('#drawer').classList.toggle('open', o); $('#drawer').setAttribute('aria-hidden', String(!o)); $('#scrim').hidden = !o; }
 $('#menuBtn').addEventListener('click', () => { renderSaved(); openDrawer(true); });
@@ -1642,6 +1667,52 @@ $('#catVoiceToggle').addEventListener('change', e => { S.catVoice = e.target.che
 $('#limitToggle').addEventListener('change', e => { S.limitSign = e.target.checked; save(); limit.at = 0; renderSpeedo(); });
 $('#heroToggle').addEventListener('change', e => { S.heroOn = e.target.checked; save(); refreshTrio(); });
 $('#speedoToggle').addEventListener('change', e => { S.speedo = e.target.checked; save(); renderSpeedo(); });
+
+/* ================= commute rain check =================
+   "Rain at 5:30, leave early" before you leave Home or Work, from the same free forecast as the chips. The rules live in commute.js.
+   The Android app also gets the settings (window.AndroidCommute) so it can alert you while the app is closed. */
+const hasNativeCommute = () => { try { return !!window.AndroidCommute; } catch { return false; } };
+const fmtClock = ms => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+function syncCommuteUI() {
+  const c = S.commute; $('#commuteToggle').checked = c.on; $('#commuteBox').hidden = !c.on;
+  $('#commuteOut').value = c.out; $('#commuteBack').value = c.back; $('#commuteTrip').value = c.trip; $('#commuteWeekdays').checked = c.weekdays !== false;
+  $('#commuteState').textContent = !c.on ? '' : (!S.saved.home || !S.saved.work) ? 'Set both Home and Work first (the star on any place), then this starts working.'
+    : hasNativeCommute() ? 'Heads-ups also arrive while the app is closed.' : 'Heads-ups show while this page is open.';
+}
+function syncNativeCommute() {
+  if (!hasNativeCommute()) return;
+  const c = S.commute, h = S.saved.home, w = S.saved.work, pt = p => p && { lat: p.lat, lon: p.lon, name: p.name };
+  window.AndroidCommute.configure(JSON.stringify({ on: !!(c.on && h && w), home: pt(h), work: pt(w), out: Commute.minutesOf(c.out), back: Commute.minutesOf(c.back), trip: c.trip, weekdays: c.weekdays !== false }));
+}
+function showCommuteBanner(adv, label, leave) {
+  const b = $('#commuteBanner');
+  b.innerHTML = `${ic('rain')}<div><b>${esc(adv.title)}</b><span>${esc(adv.text)} Heading ${label === 'work' ? 'to work' : 'home'} at ${esc(fmtClock(leave))}.</span></div><button aria-label="Dismiss">\u00d7</button>`;
+  b.querySelector('button').onclick = () => { b.hidden = true; };
+  b.hidden = false; haptic(40);
+}
+async function checkCommute() {
+  const c = S.commute, h = S.saved.home, w = S.saved.work; if (!c.on || !h || !w) return;
+  const now = Date.now();
+  for (const [k, label, from, to] of [['out', 'work', h, w], ['back', 'home', w, h]]) {
+    const min = Commute.minutesOf(c[k]); if (min < 0) continue;
+    const leave = Commute.nextLeave(min, now, c.weekdays !== false); if (!leave || leave - now > 2 * 3600000) continue;
+    const day = new Date(leave).toDateString() + k; if (c.seen[day]) continue;
+    try {
+      const [a, b] = await Promise.all([fetchWx(from.lat, from.lon), fetchWx(to.lat, to.lon)]);
+      const adv = Commute.advice([a, b], leave, c.trip, fmtClock); if (adv.state === 'dry') continue;
+      showCommuteBanner(adv, label, leave); c.seen[day] = 1;
+      Object.keys(c.seen).slice(0, Math.max(0, Object.keys(c.seen).length - 30)).forEach(x => delete c.seen[x]); save(); break;
+    } catch {}
+  }
+}
+function commuteChanged() { S.commute.out = $('#commuteOut').value || S.commute.out; S.commute.back = $('#commuteBack').value || S.commute.back; S.commute.trip = Math.min(180, Math.max(10, +$('#commuteTrip').value || 40)); S.commute.weekdays = $('#commuteWeekdays').checked; save(); syncCommuteUI(); checkCommute(); }
+$('#commuteToggle').addEventListener('change', e => {
+  S.commute.on = e.target.checked; save(); syncCommuteUI(); syncNativeCommute();
+  if (e.target.checked) { try { window.AndroidCommute && window.AndroidCommute.requestNotifications(); } catch {} if (!S.saved.home || !S.saved.work) toast('Set Home and Work first'); else checkCommute(); }
+});
+['#commuteOut', '#commuteBack', '#commuteTrip', '#commuteWeekdays'].forEach(id => $(id).addEventListener('change', commuteChanged));
+setTimeout(checkCommute, 4000); setInterval(checkCommute, 10 * 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkCommute(); });
 $('#meowAt').addEventListener('change', e => { const v = Math.min(300, Math.max(0, Math.round(+e.target.value || 0))); S.meowAt = v; e.target.value = v; meowArmed = true; save(); renderSpeedo(); toast(v ? `Meow at ${v} km/h 😼` : 'Meow off'); });
 $('#simToggle').addEventListener('change', e => { setSim(e.target.checked); toast(e.target.checked ? 'Simulating a stroll' : 'Simulation off'); });
 
