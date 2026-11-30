@@ -23,6 +23,7 @@ Newest first. Built from the git history and Zamoled's release notes. Entries fo
 
 ## Zamoled
 
+- **8.6.0**: A fresher look for every wallpaper: a soft glow around the brightest parts (moons, fire, lines, lit windows, code) with the rest of the screen still pure black, and 16 retuned palettes. Crisp styles (doodles, pixel art, photos, words, Glance) keep their edges.
 - **8.5.0**: The supercat power-up animation in the Cat Club card: it springs in with rings of light the first time each 10-day step shows (not with remove-animations on).
 - **8.4.0**: The supercat rules (day 10, happier each day, sad then confident plain cat after a spent shield), and a brand new Supercat streak wallpaper: a big portrait in a halo of light, rays, rings and stars that grows richer every 10 days. Hero Club unlocks only while the supercat is out.
 - **8.3.0**: A fresh look (violet streak ring, rounder cards), the hero cat in the Cat Club card, Hero Club wallpapers (when all three apps are installed), a pixels-off badge on every wallpaper card, a richer lock-screen preview, and save and restore your progress with a short code.
@@ -46,6 +47,7 @@ Newest first. Built from the git history and Zamoled's release notes. Entries fo
 
 ## Maps and Cats
 
+- **2.7.0**: Weather chips on destinations, Home and Work, and a commute rain check: about 45 minutes before you leave it says "Rain at 5:30, leave early" (also while the app is closed on Android).
 - **2.6.0**: The supercat power-up animation: it pops in with rings of light the first time each 10-day step shows (not with reduced motion on).
 - **2.5.0**: The supercat arrives at a 10 day streak and grows happier each day; before that, or after a spent shield, the plain Noto cat (sad for two days, confident from the third).
 - **2.4.0**: Search and results point at the real town and the state (never a council; a council typed as a place is searched as the place it governs), "Near you" names where you are, route time chips on the map, a catch burst in Quest mode, the hero cat and its walking parade, save and restore your progress with a short code, a violet streak ring and a rounder look.
