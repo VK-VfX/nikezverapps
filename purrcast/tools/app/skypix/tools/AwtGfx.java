@@ -99,6 +99,22 @@ final class AwtGfx implements Gfx {
         g.drawImage(b, Math.round(x), Math.round(y), Math.round(size), Math.round(size), null);
     }
 
+    @Override public void emojiFit(String name, float x, float y, float w, float h) {
+        java.awt.image.BufferedImage b = EMOJI.get(name);
+        if (b == null) {
+            try {
+                b = javax.imageio.ImageIO.read(new java.io.File("app/src/main/res/drawable-nodpi/cat_" + name + ".png"));
+            } catch (Exception e) {
+                return;
+            }
+            EMOJI.put(name, b);
+        }
+        float k = Math.min(w / b.getWidth(), h / b.getHeight());
+        float dw = b.getWidth() * k, dh = b.getHeight() * k;
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        g.drawImage(b, Math.round(x + (w - dw) / 2f), Math.round(y + (h - dh) / 2f), Math.round(dw), Math.round(dh), null);
+    }
+
     @Override public void fillPolygon(float[] xs, float[] ys, int argb) {
         java.awt.geom.Path2D.Float pp = new java.awt.geom.Path2D.Float();
         pp.moveTo(xs[0], ys[0]);

@@ -205,6 +205,46 @@ public final class Preview {
             g.dispose();
             dir.mkdirs();
             ImageIO.write(img, "png", new File(dir, "extras.png"));
+        } else if (mode.equals("festive")) {
+            // Festive 2026: the Today "Now wide" card (with the countdown caption) and the 4x2 widget (no caption), per phase and weather; then the hero looks
+            int[][] days = {{12, 5}, {12, 14}, {12, 17}, {12, 18}, {12, 19}, {12, 21}, {12, 24}, {12, 25}, {12, 26}, {12, 30}};
+            String[] sc = {"clear", "rain", "night", "stormnow"};
+            float u = 1.6f;
+            int rowH = 244, colW = 760;
+            BufferedImage img = new BufferedImage(Math.round(colW * u), Math.round(rowH * u * days.length), BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = img.createGraphics();
+            g.drawImage(backdrop(img.getWidth(), img.getHeight(), true, false), 0, 0, null);
+            for (int r = 0; r < days.length; r++) {
+                Cards.Data d = Samples.data(sc[r % sc.length], false, false);
+                d.festive = app.skypix.core.Festive.on(2026, days[r][0], days[r][1]);
+                d.festiveCaption = true;
+                g.drawImage(render(Cards.NOW_WIDE, 360, 178, u, true, d), Math.round(8 * u), Math.round((r * rowH + 6) * u), null);
+                d.festiveCaption = false;
+                g.drawImage(render(Cards.NOW_WIDE, 250, 110, u, true, d), Math.round(380 * u), Math.round((r * rowH + 6) * u), null);
+                g.drawImage(render(Cards.NOW_WIDE, 340, 118, u, true, d), Math.round(380 * u), Math.round((r * rowH + 6 + 118) * u), null);
+                g.setColor(Color.WHITE);
+                g.setFont(new java.awt.Font("SansSerif", java.awt.Font.BOLD, Math.round(11 * u)));
+                g.drawString("2026-" + days[r][0] + "-" + days[r][1] + " " + app.skypix.core.Festive.on(2026, days[r][0], days[r][1]).phase.id() + " / " + sc[r % sc.length], Math.round(8 * u), Math.round((r * rowH + 238) * u));
+            }
+            g.dispose();
+            dir.mkdirs();
+            ImageIO.write(img, "png", new File(dir, "festive-nowwide.png"));
+            // hero cat on a 2x2 Now widget: everyday look 0 versus festive looks 5, 6, 7
+            BufferedImage heroes = new BufferedImage(Math.round(4 * 126 * u), Math.round(126 * u), BufferedImage.TYPE_INT_ARGB);
+            Graphics2D hg = heroes.createGraphics();
+            hg.drawImage(backdrop(heroes.getWidth(), heroes.getHeight(), true, false), 0, 0, null);
+            app.skypix.core.Glyphs.hero = true;
+            int[] looks = {-1, 5, 6, 7};
+            for (int i = 0; i < looks.length; i++) {
+                app.skypix.core.Glyphs.festiveLook = looks[i];
+                app.skypix.core.Glyphs.heroVariant = 0;
+                Cards.Data d = Samples.data("clear", false, false);
+                hg.drawImage(render(Cards.NOW, 110, 110, u, true, d), Math.round((8 + i * 126) * u), Math.round(8 * u), null);
+            }
+            app.skypix.core.Glyphs.hero = false;
+            app.skypix.core.Glyphs.festiveLook = -1;
+            hg.dispose();
+            ImageIO.write(heroes, "png", new File(dir, "festive-heroes.png"));
         } else if (mode.equals("icons")) {
             icons(dir);
         } else if (mode.equals("headsup")) {

@@ -177,7 +177,7 @@ final class Store {
         return app.skypix.core.SaveCode.encode(app.skypix.core.SaveCode.PRC, loadProgress(c).toPayload());
     }
 
-    private static final String[] BACKUP_SETTINGS = {"alerts", "animate", "auto_update", "cats", "clear_dark", "hourly", "morning", "morning_hour", "qe", "qs", "quiet", "temp", "you", "hero_on", "commute", "commute_out", "commute_back", "commute_out_on", "commute_back_on", "commute_trip", "commute_weekdays"};
+    private static final String[] BACKUP_SETTINGS = {"alerts", "animate", "auto_update", "cats", "clear_dark", "hourly", "morning", "morning_hour", "qe", "qs", "quiet", "temp", "you", "hero_on", "commute", "commute_out", "commute_back", "commute_out_on", "commute_back_on", "commute_trip", "commute_weekdays", "festive_on", "doomsday_on", "snow_on"};
 
     /** The optional full backup: the code, saved places and a few settings. No location history, nothing else. */
     static String backupJson(Context c) throws org.json.JSONException {
@@ -243,7 +243,40 @@ final class Store {
     static void setHeroOn(Context c, boolean v) { sp(c).edit().putBoolean("hero_on", v).apply(); }
     static boolean heroActive(Context c) { return heroOn(c) && Trio.allInstalled(c); }
     /** Makes the widgets and cards follow the switch and the installed apps. Call before drawing. */
-    static void applyHero(Context c) { app.skypix.core.Glyphs.hero = heroActive(c) && heroPhase(c) == app.skypix.core.HeroCat.Phase.HERO; }
+    static void applyHero(Context c) {
+        app.skypix.core.Glyphs.hero = heroActive(c) && heroPhase(c) == app.skypix.core.HeroCat.Phase.HERO;
+        // the festive weeks pick the hero look (claus, doom, santa); outside them the look stays the everyday random one
+        app.skypix.core.Glyphs.festiveLook = app.skypix.core.Festive.heroLook(festive(c));
+    }
+
+    // ---- Festive 2026 (docs/FESTIVE.md): decided by the phone's local date only, no network ----
+    /** The "Festive look" master switch (default on). Off means the normal app everywhere. */
+    static boolean festiveOn(Context c) { return sp(c).getBoolean("festive_on", true); }
+    static void setFestiveOn(Context c, boolean v) { sp(c).edit().putBoolean("festive_on", v).apply(); }
+    /** "Doomsday Week" (default on). Off turns the doomsday dates into the season look. */
+    static boolean doomsdayOn(Context c) { return sp(c).getBoolean("doomsday_on", true); }
+    static void setDoomsdayOn(Context c, boolean v) { sp(c).edit().putBoolean("doomsday_on", v).apply(); }
+    /** "Falling snow" (default on). */
+    static boolean snowOn(Context c) { return sp(c).getBoolean("snow_on", true); }
+    static void setSnowOn(Context c, boolean v) { sp(c).edit().putBoolean("snow_on", v).apply(); }
+
+    /** Today's festive phase with the switches applied. Never null; phase NONE is the normal app. */
+    static app.skypix.core.Festive.Info festive(Context c) {
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        app.skypix.core.Festive.Info raw = app.skypix.core.Festive.on(cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH) + 1, cal.get(java.util.Calendar.DAY_OF_MONTH));
+        return app.skypix.core.Festive.effective(raw, festiveOn(c), doomsdayOn(c));
+    }
+
+    /** Snow falls in every festive phase except Doomsday Week, when the switches allow it and the system is not set to remove animations. */
+    static boolean snowing(Context c) {
+        app.skypix.core.Festive.Info f = festive(c);
+        if (!f.snowy() || !snowOn(c)) return false;
+        try {
+            return android.provider.Settings.Global.getFloat(c.getContentResolver(), android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f;
+        } catch (Throwable t) {
+            return true;
+        }
+    }
 
     /** The 10-day step whose supercat power-up animation already played (-1 = none yet). */
     static int burstStep(Context c) { return sp(c).getInt("burst_step", -1); }
@@ -358,6 +391,8 @@ final class Store {
         d.units = units(c);
         d.nowSec = System.currentTimeMillis() / 1000L;
         d.tzOffset = java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000;
+        app.skypix.core.Festive.Info f = festive(c);
+        d.festive = app.skypix.core.Festive.active(f) ? f : null;
         applyColors(c, d);
         return d;
     }

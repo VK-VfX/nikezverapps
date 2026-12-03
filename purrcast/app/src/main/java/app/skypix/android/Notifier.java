@@ -71,7 +71,18 @@ final class Notifier {
         return PendingIntent.getActivity(c, req, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    private static Bitmap largeIcon(Icon icon) {
+    private static Bitmap largeIcon(Context c, Icon icon) { return largeIcon(c, icon, true); }
+
+    /** {@code festive} false keeps the plain icon (emergency alerts stay serious). */
+    private static Bitmap largeIcon(Context c, Icon icon, boolean festive) {
+        // Christmas Week: Santa cat in the weather's mood (Christmas Day: the day mood), fitted into the square; not a hero cat
+        app.skypix.core.Festive.Info f = Store.festive(c);
+        if (festive && f.phase == app.skypix.core.Festive.Phase.CHRISTMAS && app.skypix.core.Glyphs.cats) {
+            Bitmap big = Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888);
+            AndroidGfx g = new AndroidGfx(new android.graphics.Canvas(big));
+            g.emojiFit("santacat_" + app.skypix.core.Festive.trioMood(app.skypix.core.Glyphs.catFor(icon), f.peak()), 0, 0, 192, 192);
+            return big;
+        }
         Bitmap b = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888);
         app.skypix.core.Glyphs.draw(new AndroidGfx(new android.graphics.Canvas(b)), icon, 0, 0, 128, -1);
         return b;
@@ -96,7 +107,7 @@ final class Notifier {
         CatNews.Bulletin n = CatNews.news(w, Store.units(c), p.shortName(), now);
         Notification.Builder b = builder(c, CH_NEWS);
         b.setSmallIcon(R.drawable.ic_stat_weather)
-                .setLargeIcon(largeIcon(n.icon))
+                .setLargeIcon(largeIcon(c, n.icon))
                 .setContentTitle(n.title)
                 .setContentText(n.text)
                 .setStyle(new Notification.BigTextStyle().bigText(n.big))
@@ -121,7 +132,7 @@ final class Notifier {
         String wearLine = wear.detail.length() > 0 ? "\nWear: " + wear.title + ". " + wear.detail + "." : "";
         Notification.Builder b = builder(c, CH_MORNING);
         b.setSmallIcon(R.drawable.ic_stat_weather)
-                .setLargeIcon(largeIcon(n.icon))
+                .setLargeIcon(largeIcon(c, n.icon))
                 .setContentTitle(n.title)
                 .setContentText(n.text)
                 .setStyle(new Notification.BigTextStyle().bigText(n.big + wearLine))
@@ -159,7 +170,7 @@ final class Notifier {
             ensureChannels(c);
             Notification.Builder b = builder(c, CH_COMMUTE);
             b.setSmallIcon(R.drawable.ic_stat_weather)
-                    .setLargeIcon(largeIcon(Icon.UMBRELLA))
+                    .setLargeIcon(largeIcon(c, Icon.UMBRELLA))
                     .setContentTitle(a.title)
                     .setContentText(a.text)
                     .setStyle(new Notification.BigTextStyle().bigText(a.text + "\n" + names[slot] + " at " + Store.units(c).time(leaveAt, w.utcOffset, true) + " \u00b7 " + p.shortName()))
@@ -177,7 +188,7 @@ final class Notifier {
         ensureChannels(c);
         Notification.Builder b = builder(c, CH_UPDATES);
         b.setSmallIcon(R.drawable.ic_stat_weather)
-                .setLargeIcon(largeIcon(Icon.SUN))
+                .setLargeIcon(largeIcon(c, Icon.SUN))
                 .setContentTitle("Purrcast " + versionName + " is ready")
                 .setContentText(notes.length() > 0 ? notes : "Open Purrcast to install the update")
                 .setStyle(new Notification.BigTextStyle().bigText((notes.length() > 0 ? notes + "\n" : "") + "Open Purrcast and tap Install."))
@@ -200,7 +211,7 @@ final class Notifier {
             boolean emergency = in.sev >= Insights.WARNING;
             Notification.Builder b = builder(c, emergency ? CH_EMERGENCY : CH_ALERTS);
             b.setSmallIcon(R.drawable.ic_stat_weather)
-                    .setLargeIcon(largeIcon(emergency ? Icon.STORM : in.icon))
+                    .setLargeIcon(largeIcon(c, emergency ? Icon.STORM : in.icon, !emergency))
                     .setContentTitle(CatNews.alertTitle(in))
                     .setContentText(in.detail + " \u00b7 " + p.shortName())
                     .setStyle(new Notification.BigTextStyle().bigText(CatNews.alertBody(in) + "\n" + p.title()))

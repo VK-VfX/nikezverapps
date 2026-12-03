@@ -28,6 +28,10 @@ public final class Cards {
         public int youTop, youBottom, youP0, youP1;
         /** Seconds east of UTC for the phone's own clock (clock widgets show phone time, not the forecast place's time). */
         public int tzOffset;
+        /** The festive phase on this phone right now (switches already applied), or null for the normal app. */
+        public Festive.Info festive;
+        /** True only on the Today screen: adds the countdown caption under the temperature. */
+        public boolean festiveCaption;
         /** Seconds into the 5 s unlock animation, or a negative value for the static card. */
         public float anim = -1;
 
@@ -1158,6 +1162,9 @@ public final class Cards {
         float isz = clamp(Math.min(h * 0.5f, w * 0.26f), 40, 90);
         float real = r.iconSize(isz);
         float half = Math.max(real / 2, 46 * s);
+        // Christmas Week: the weather cat with Santa cat and Santa (static art) takes a wider slot than one icon
+        boolean trio = d.festive != null && d.festive.phase == Festive.Phase.CHRISTMAS && Glyphs.cats;
+        if (trio) half = Math.max(half, clamp(w * 0.2f, 46 * s, 90 * s));
         float rightCx = w - pad * 0.7f - half;
         float leftMax = rightCx - half - pad;
 
@@ -1167,8 +1174,17 @@ public final class Cards {
         float tBase = pad * 0.75f + tsz * 0.8f;
         r.text(temp, pad - 2, tBase, tsz, Gfx.FONT_BOLD, Gfx.LEFT, WHITE);
 
+        // Festive countdown ("4 DAYS TO CHRISTMAS") right under the temperature, on the Today screen only
+        String caption = d.festive != null && d.festiveCaption ? Festive.caption(d.festive) : "";
+        float capH = 0;
+        if (caption.length() > 0) {
+            float cz = 11 * s;
+            while (cz > 8.5f && r.tw(caption, cz, Gfx.FONT_BOLD) > leftMax) cz -= 0.5f;
+            r.text(r.fit(caption, cz, Gfx.FONT_BOLD, leftMax), pad, tBase + cz + 5 * s, cz, Gfx.FONT_BOLD, Gfx.LEFT, WHITE);
+            capH = cz + 7 * s;
+        }
         float lsz = 13.5f * s;
-        float lBase = tBase + lsz + 6 * s;
+        float lBase = tBase + capH + lsz + 6 * s;
         String wideName = d.place.title();
         float wideSz = lsz;
         while (wideSz > 9.5f && r.tw(wideName, wideSz, Gfx.FONT_LIGHT) > leftMax) wideSz -= 0.5f;
@@ -1185,7 +1201,16 @@ public final class Cards {
         }
 
         float iy = (h - real) / 2 - 10 * s;
-        r.icon(Wmo.icon(n.code, n.isDay), rightCx - real / 2, iy, isz);
+        Icon wxIcon = Wmo.icon(n.code, n.isDay);
+        if (trio) {
+            // the trio is 372:140 and the pair 248:140: take the trio unless the slot is so narrow that the pair would draw much taller
+            String mood = Festive.trioMood(Glyphs.catFor(wxIcon), d.festive.peak());
+            float bw = 2 * half, bh = real;
+            float trioH = Math.min(bh, bw / Festive.TRIO_ASPECT), pairH = Math.min(bh, bw / Festive.PAIR_ASPECT);
+            r.g.emojiFit((trioH >= 0.85f * pairH ? "trio_" : "pair_") + mood, (rightCx - half) * r.u, iy * r.u, bw * r.u, bh * r.u);
+        } else {
+            r.icon(wxIcon, rightCx - real / 2, iy, isz);
+        }
         String label = Wmo.label(n.code);
         float csz = 15 * s;
         while (csz > 10 && r.tw(label, csz, Gfx.FONT_LIGHT) > 2 * half) csz -= 0.5f;
