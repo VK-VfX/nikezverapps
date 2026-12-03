@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exports the hero cats: renders PNGs with Chromium (node render.js, 768 px, shrunk to 512) and copies everything where each app expects it.
-There are nine emotions in five mask looks each (hero-<emotion>-<0..4>) plus one locked silhouette.
+There are nine emotions in eight looks each (hero-<emotion>-<0..7>) plus one locked silhouette. Looks 0-4 are the mask colours, 5 claus,
+6 doom, 7 santa are the festive looks (2026): they go to Purrcast and Maps and Cats only (Zamoled's LOOKS stays 5, it has no festive hero look).
   Purrcast: purrcast/app/src/main/res/drawable-nodpi/cat_hero_<emotion>_<look>.png   (Purrcast loads "cat_<name>")
   Zamoled:  zamoled/app/src/main/assets/hero/hero_<emotion>_<look>.png
   Maps and Cats: mapsandcats/assets/hero/hero-<emotion>-<look>.svg
@@ -11,7 +12,8 @@ from PIL import Image
 HERE = pathlib.Path(__file__).parent
 ROOT = HERE.parent.parent
 EMOTIONS = ["smile", "grin", "smirk", "confident", "angry", "shocked", "sad", "scared", "loaf"]
-LOOKS = 5
+LOOKS = 8
+ZAM_LOOKS = 5
 NAMES = [f"{e}-{v}" for e in EMOTIONS for v in range(LOOKS)] + ["locked"]
 PUR = ROOT / "purrcast/app/src/main/res/drawable-nodpi"
 ZAM = ROOT / "zamoled/app/src/main/assets/hero"
@@ -30,15 +32,15 @@ for n in NAMES:
     q = im.quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
     flat = n.replace("-", "_")
     q.save(PUR / f"cat_hero_{flat}.png", optimize=True)
-    q.save(ZAM / f"hero_{flat}.png", optimize=True)
+    if n == "locked" or int(n.split("-")[1]) < ZAM_LOOKS: q.save(ZAM / f"hero_{flat}.png", optimize=True)
     shutil.copy(HERE / f"hero-{n}.svg", MAC / f"hero-{n}.svg")
-    if n != "locked":
+    if n != "locked" and int(n.split("-")[1]) < ZAM_LOOKS:
         big = Image.open(tmp / f"hero-{n}.png").convert("RGBA")
         big.quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(POR / f"hero_{flat}.png", optimize=True)
 shutil.copy(HERE / "NOTICE.txt", MAC / "NOTICE.txt")
 shutil.copy(HERE / "NOTICE.txt", ZAM / "NOTICE.txt")
 # a contact sheet on pure black: every emotion in every look
-W = 160
+W = 128
 sheet = Image.new("RGB", (LOOKS * W, len(EMOTIONS) * W), (0, 0, 0))
 for r, e in enumerate(EMOTIONS):
     for v in range(LOOKS):

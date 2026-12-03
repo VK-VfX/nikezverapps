@@ -1,0 +1,6 @@
+Cat artwork: Noto Emoji © Google, licensed under the Apache License 2.0
+(https://github.com/googlefonts/noto-emoji). Packaged via svgmoji (MIT).
+Noto Emoji is the emoji set used by Gboard on Android.
+
+Christmas Week art (Santa Claus, Santa cat, trios): the Noto Santa Claus figure (U+1F385) and the cat faces are Noto Emoji © Google, Apache-2.0,
+packaged via svgmoji 3.2.0 (MIT, see LICENSE-svgmoji.txt). The Santa hat, beard and coat on the cats are drawn by the project.
