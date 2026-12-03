@@ -3,7 +3,7 @@
 (() => {
 'use strict';
 
-const APP_VERSION = '2.7.0';
+const APP_VERSION = '2.8.0';
 /* The log catcher: lines go to the shell's diagnostic log (shared only when you tap Share in About). No places, no searches. */
 const diag = (tag, msg) => { try { const t = window.AndroidTrio; if (t && t.diagLog) t.diagLog(tag, String(msg)); } catch {} };
 window.addEventListener('error', e => diag('js-error', (e.message || '') + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno));
@@ -25,6 +25,7 @@ const S = Object.assign({
   servers: { photon: '', nominatim: '', osrm: '' },
   saved: { home: null, work: null, favs: [] }, recents: [], trips: [], country: null, streak: null,
   commute: { on: false, out: '08:00', back: '18:00', trip: 40, weekdays: true, seen: {} },
+  festive: true, festiveDoom: true, festiveSnow: true,   // Festive 2026 switches (docs/FESTIVE.md); old saves without them read as on
 }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
 S.voice = Object.assign({ on: true, name: '' }, S.voice);
 S.servers = Object.assign({ photon: '', nominatim: '', osrm: '' }, S.servers); delete S.servers.traffic; delete S.traffic; delete S.trafficKey; delete S.trafficProv;
@@ -196,6 +197,7 @@ function onStyleLoad() {
   map.addSource('me3d', { type: 'geojson', data: emptyFC });
   map.addLayer({ id: 'me-arrow', type: 'fill-extrusion', source: 'me3d', paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-opacity': 1 } });
   update3dArrow();
+  festiveRouteLayers();
 }
 /* Vehicles for navigation: each is a few extruded shapes in a 1-unit-long box (x = right, y = forward, heights in units).
    Colours: a = your accent, w white, k near-black, g glass, r red, y amber, o orange, d dark orange, p pink. */
@@ -260,6 +262,7 @@ async function reloadStyle() {
 function recolorRoute() {
   const a = getAccent();
   for (const id of ['route-glow', 'route-main']) if (map.getLayer(id)) map.setPaintProperty(id, 'line-color', a);
+  festiveRouteLayers();
 }
 async function initMap() {
   mapStyleKind = S.theme === 'light' ? 'light' : 'dark';
@@ -289,6 +292,57 @@ function updateScale() {
   $('#scale i').style.width = Math.max(10, len / mpp) + 'px';
   $('#scale span').textContent = len >= 1000 ? `${len / 1000} km` : `${len} m`;
 }
+
+/* ================= Festive 2026 (docs/FESTIVE.md; the rules live in festive.js) ================= */
+const reduceMotionMQ = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+const festivePrefs = () => ({ festive: S.festive !== false, doomsday: S.festiveDoom !== false, snow: S.festiveSnow !== false });
+const festiveRaw = () => Festive.phase(new Date());
+const festiveNow = () => Festive.effective(festiveRaw(), festivePrefs());
+const SNOW_MAX = 24;
+function renderSnow(ph) {
+  const box = $('#snow'); if (!box) return;
+  const on = Festive.snowing(ph, festivePrefs(), !!(reduceMotionMQ && reduceMotionMQ.matches));
+  if (!on) { box.textContent = ''; return; }
+  if (box.childElementCount) return;
+  const f = [];
+  for (let i = 0; i < SNOW_MAX; i++) f.push(`<i style="--x:${((i * 37 + 11) % 97) + 1}%;--s:${[4, 5, 6, 4, 7][i % 5]}px;--d:${9 + (i * 7) % 8}s;--dl:${-((i * 5) % 17)}s"></i>`);
+  box.innerHTML = f.join('');
+}
+function renderFestiveCard(ph) {
+  const box = $('#festiveCard'); if (!box) return;
+  const c = Festive.card(ph, new Date());
+  if (!c) { box.hidden = true; box.textContent = ''; return; }
+  const art = ph.phase === 'christmas'
+    ? `<picture><source media="(max-width: 340px)" srcset="assets/santa/pair-${ph.stage === 'peak' ? 'day' : 'plain'}.png"><img class="fc-art" src="assets/santa/trio-${ph.stage === 'peak' ? 'day' : 'plain'}.png" alt="A cat, a Santa cat and Santa" width="680" height="256"></picture>` : '';
+  box.innerHTML = `<div class="fc-label">${esc(c.label)}</div><div class="fc-head">${esc(c.head)}</div><div class="fc-line">${esc(c.line)}</div>${c.sub ? `<div class="fc-sub">${esc(c.sub)}</div>` : ''}${art}`;
+  box.hidden = false;
+}
+/* Route dots: flat red and gold (iron on the teal line in Doomsday Week) laid over the route line; hidden outside the festive windows. */
+function festiveRouteLayers() {
+  if (!map || !map.getLayer || !map.getLayer('route-main')) return;
+  const ph = festiveNow(), on = ph.phase !== 'none', doom = ph.phase === 'doomsday', css = n => getComputedStyle(document.body).getPropertyValue(n).trim();
+  const w = ['interpolate', ['linear'], ['zoom'], 10, 2.2, 16, 4.6, 19, 7];
+  const wDoom = ['interpolate', ['linear'], ['zoom'], 10, 3.4, 16, 6.6, 19, 10];
+  const dots = (id, dash, color, vis, width) => {
+    if (!map.getLayer(id)) map.addLayer({ id, type: 'line', source: 'routes', filter: ['==', ['get', 'sel'], 1], layout: { 'line-cap': 'round', 'line-join': 'round', visibility: vis }, paint: { 'line-color': color, 'line-width': width, 'line-dasharray': dash } }, map.getLayer('poi-dots') ? 'poi-dots' : undefined);
+    else { map.setLayoutProperty(id, 'visibility', vis); map.setPaintProperty(id, 'line-color', color); map.setPaintProperty(id, 'line-width', width); map.setPaintProperty(id, 'line-dasharray', dash); }
+  };
+  /* gold every 2.6 widths with a red dot every 5.2 on top; in Doomsday Week only iron dots, a little bigger so they read on the teal line */
+  dots('route-festive-a', [0, 2.6], css('--festive-gold'), on && !doom ? 'visible' : 'none', w);
+  dots('route-festive-b', [0, doom ? 3.6 : 5.2], doom ? css('--festive-iron') : css('--festive-red'), on ? 'visible' : 'none', doom ? wDoom : w);
+}
+function applyFestive() {
+  const ph = festiveNow(), raw = festiveRaw();
+  if (ph.phase === 'none') delete document.body.dataset.festive; else document.body.dataset.festive = ph.phase;
+  renderSnow(ph); renderFestiveCard(ph);
+  const g = $('#festiveGroup'); if (g) {
+    g.hidden = raw.phase === 'none';
+    $('#festiveToggle').checked = S.festive !== false; $('#doomToggle').checked = S.festiveDoom !== false; $('#snowToggle').checked = S.festiveSnow !== false;
+  }
+  try { festiveRouteLayers(); } catch {}
+}
+for (const [id, key] of [['festiveToggle', 'festive'], ['doomToggle', 'festiveDoom'], ['snowToggle', 'festiveSnow']]) $('#' + id).addEventListener('change', e => { S[key] = e.target.checked; save(); applyFestive(); refreshTrio(); });
+if (reduceMotionMQ) { const f = () => applyFestive(); reduceMotionMQ.addEventListener ? reduceMotionMQ.addEventListener('change', f) : reduceMotionMQ.addListener(f); }
 
 /* --- the trio: Cat Club numbers, and hand-offs to Purrcast and Zamoled (docs/TRIO.md) --- */
 const TRIO = window.AndroidTrio || null;
@@ -320,7 +374,7 @@ function touchStreak() {
   try { TRIO && TRIO.setStreak(S.streak.count, S.streak.best, S.streak.last, streakText()); } catch {}
 }
 touchStreak();
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { touchStreak(); refreshTrio(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { touchStreak(); applyFestive(); refreshTrio(); } });
 /* ---- progress: save a code, restore a code (docs/superpowers/specs/2026-11-17-progress-save-code-design.md) ---- */
 const progModal = $('#progModal');
 function progClose() { progModal.hidden = true; progModal.innerHTML = ''; }
@@ -386,7 +440,7 @@ function renderClubHero(sib) {
   const open = all && S.heroOn !== false && phase === 'HERO';
   const mood = heroEmotion(open && sib.purrcast && HERO_MOODS.includes(sib.purrcast.mood) ? sib.purrcast.mood : 'smile', st.count);
   /* the supercat from day 10; before that (or after the shield is spent) the plain Noto cat: sad for 2 days, confident from the 3rd */
-  const src = !all || S.heroOn === false ? 'assets/hero/hero-locked.svg' : open ? `assets/hero/hero-${mood}-${Math.floor(Math.random() * 5)}.svg`
+  const src = !all || S.heroOn === false ? 'assets/hero/hero-locked.svg' : open ? `assets/hero/hero-${mood}-${Festive.heroLook(festiveNow())}.svg`
     : phase === 'SAD' ? 'assets/cats/crying-cat.png' : 'assets/cats/smirk-cat.svg';
   const note = !all ? 'Install all three apps to meet the hero cat' : S.heroOn === false ? 'The hero cat is hidden'
     : open ? 'Supercat feeling ' + mood : phase === 'SAD' ? 'The supercat comes back at a 10 day streak. Keep visiting!' : 'Looking confident. The supercat arrives at a 10 day streak.';
@@ -404,8 +458,9 @@ function renderParade(open, mood) {
   if (!open) { box.innerHTML = ''; return; }
   const cats = [mood, ...CALM_MOODS.filter(m => m !== mood).sort((a, b) => (a < b ? -1 : 1)).slice(0, 4)];
   box.style.setProperty('--pw', Math.max(160, box.clientWidth || 300) + 'px');
-  const off = Math.floor(Math.random() * 5);   // a different mask on every cat, and a different set each time
-  box.innerHTML = cats.map((m, i) => `<div class="walker" style="--i:${i}"><img src="assets/hero/hero-${m}-${(i + off) % 5}.svg" alt="" width="44" height="44"></div>`).join('');
+  const ph = festiveNow(), fest = ph.phase !== 'none';
+  const off = Math.floor(Math.random() * Festive.BASE_LOOKS);   // a different mask on every cat, and a different set each time; in a festive window the whole parade wears that window's look
+  box.innerHTML = cats.map((m, i) => `<div class="walker" style="--i:${i}"><img src="assets/hero/hero-${m}-${fest ? Festive.heroLook(ph) : (i + off) % Festive.BASE_LOOKS}.svg" alt="" width="44" height="44"></div>`).join('');
 }
 async function refreshTrio() {
   if (!TRIO) return;
@@ -1557,6 +1612,10 @@ function purr() {
 /* A short teal-and-violet puff where a cat was caught (hidden by the system "remove animations" setting). */
 function burst(pos) {
   const el = document.createElement('div'); el.className = 'burst';
+  if (Festive.flakePuff(festiveNow())) {   // snowy windows: six-armed flakes instead of the teal and violet specks
+    el.classList.add('flakes');
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, f = document.createElement('span'); f.innerHTML = '<svg viewBox="0 0 12 12"><path d="M6 1v10M1.7 3.5l8.6 5M1.7 8.5l8.6-5"/></svg>'; const g = f.firstChild; g.style.setProperty('--dx', Math.round(Math.cos(a) * 34) + 'px'); g.style.setProperty('--dy', Math.round(Math.sin(a) * 34) + 'px'); el.append(g); }
+  } else
   for (let i = 0; i < 8; i++) { const p = document.createElement('i'); const a = i / 8 * Math.PI * 2; p.style.setProperty('--dx', Math.round(Math.cos(a) * 34) + 'px'); p.style.setProperty('--dy', Math.round(Math.sin(a) * 34) + 'px'); if (i % 2) p.className = 'v'; el.append(p); }
   const m = new maplibregl.Marker({ element: el }).setLngLat([pos[1], pos[0]]).addTo(map); setTimeout(() => m.remove(), 700);
 }
@@ -1564,12 +1623,19 @@ function popXp(pos, n) {
   const el = document.createElement('div'); el.className = 'xp-pop'; el.innerHTML = `<b>+${n} XP</b>`;
   const m = new maplibregl.Marker({ element: el }).setLngLat([pos[1], pos[0]]).addTo(map); setTimeout(() => m.remove(), 1000);
 }
-function spawnCat() {
+/* On the two peak Fridays one rare festive cat joins the spawn table (festive.js rareCat): Fri 18 Dec Doom Claus cats (hero look 6 art), Fri 25 Dec the Santa cat. +90 XP a catch. */
+const DOOM_MOODS = ['smirk', 'confident', 'grin', 'angry'];
+function festiveRareType() {
+  const r = Festive.rareCat(festiveNow()); if (!r) return null;
+  const src = r.kind === 'doom' ? `assets/hero/hero-${pick(DOOM_MOODS)}-6.svg` : 'assets/santa/santacat-day.png';
+  return { img: '', src, xp: r.xp, w: r.w, r: 0, rf: true, rare: r };
+}
+function spawnCat(roll) {
   if (!me) return;
-  let roll = Math.random() * CAT_TYPES.reduce((a, c) => a + c.w, 0), type = CAT_TYPES[0];
-  for (const c of CAT_TYPES) { if ((roll -= c.w) < 0) { type = c; break; } }
+  const rare = festiveRareType(), table = rare ? CAT_TYPES.concat(rare) : CAT_TYPES;
+  const type = Festive.pickType(table, roll === undefined ? Math.random() : roll);
   const pos = offset([me.lat, me.lon], 40 + Math.random() * 260, Math.random() * Math.PI * 2);
-  const el = document.createElement('div'); el.className = 'cat'; el.innerHTML = `<span class="r${type.r}"><img src="assets/cats/${type.img}.svg" alt="" draggable="false"></span>`;
+  const el = document.createElement('div'); el.className = 'cat'; el.innerHTML = `<span class="${type.rf ? 'rf' : 'r' + type.r}"><img src="${type.src || `assets/cats/${type.img}.svg`}" alt="" draggable="false"></span>`;
   const cat = { type, pos, el, span: el.firstChild, phase: Math.random() * 6.28 };
   el.addEventListener('click', ev => { ev.stopPropagation(); catchCat(cat, true); });
   cat.marker = new maplibregl.Marker({ element: el }).setLngLat([pos[1], pos[0]]).addTo(map);
@@ -1584,7 +1650,7 @@ function catchCat(cat, tapped) {
   if (cat.gone) return; cat.gone = true; quest.cats = quest.cats.filter(c => c !== cat);
   cat.span.classList.add('caught'); setTimeout(() => cat.marker.remove(), 450);
   session.cats++; S.caught++; syncCats(); addXp(cat.type.xp); popXp(cat.pos, cat.type.xp); burst(cat.pos);
-  toast(tapped ? pick(TAP_MSGS) : pick(PASS_MSGS)); purr(); haptic(30); setTimeout(topUpCats, 1500);
+  toast(cat.type.rare ? `${cat.type.rare.caught} +${cat.type.xp} XP` : tapped ? pick(TAP_MSGS) : pick(PASS_MSGS)); purr(); haptic(30); setTimeout(topUpCats, 1500);
 }
 function questTick(prev, cur) {
   const a = session.anchor || (session.anchor = cur), d = dist([a.lat, a.lon], [cur.lat, cur.lon]);
@@ -1606,6 +1672,7 @@ function setQuest(on) {
     // cats wobble: sine-wave rotation re-applied every 140 ms
     quest.wobble = setInterval(() => { const t = Date.now() / 320; for (const c of quest.cats) if (!c.gone) c.span.style.transform = `rotate(${(Math.sin(t + c.phase) * 11).toFixed(1)}deg)`; }, 140);
     toast('Quest mode on — go find some cats! 😸', 2600);
+    const rare = Festive.rareCat(festiveNow()); if (rare) setTimeout(() => { if (quest.on) toast(rare.notice, 3200); }, 2900);
   } else { quest.cats.forEach(c => c.marker.remove()); quest.cats = []; setWalking(false); quest.wAnchor = null; }
   syncModeSeg(); syncPanels();
 }
@@ -1806,11 +1873,11 @@ window.__macBack = () => {
   return false;
 };
 document.body.dataset.theme = S.theme;
-syncUI(); renderSaved(); renderNearby(); refreshTrio();
+syncUI(); renderSaved(); renderNearby(); applyFestive(); refreshTrio();
 initMap().then(() => {
   if (S.theme === 'quest') setQuest(true);
   startLocation(); if (S.sim) setSim(true);
   window.__macCheckPending();
-  window.__mac = { drawRoutes, burst, showSkeleton, showEmpty, map, S, nav, quest, onPos, selectPlace, catSay, limit, parseLimit, startNavTest: () => $('#startNav').click(), spawnCat, catchCat, segmentByScript, blendSearch, webSearch, pageCoords, relevance, mergeRank, getMe: () => me };
+  window.__mac = { drawRoutes, burst, showSkeleton, showEmpty, map, S, nav, quest, onPos, selectPlace, catSay, limit, parseLimit, startNavTest: () => $('#startNav').click(), spawnCat, catchCat, festiveNow, applyFestive, segmentByScript, blendSearch, webSearch, pageCoords, relevance, mergeRank, getMe: () => me };
 });
 })();

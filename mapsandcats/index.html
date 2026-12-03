@@ -76,6 +76,8 @@
   </button>
 </div>
 
+<div id="snow" aria-hidden="true"></div>
+
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="commuteBanner" class="commute-banner" role="status" aria-live="polite" hidden></div>
 
@@ -308,8 +310,34 @@
     <button class="btn ghost" id="progRestore" type="button" style="width:100%;margin-top:8px;text-align:left">Restore progress <span class="hint">· paste a code or open a backup file</span></button>
   </div>
 
+  <div class="group" id="festiveGroup" hidden>
+    <label class="group-title">Festive</label>
+    <div class="switch-row">
+      <div>
+        <div class="label">Festive look</div>
+        <div class="hint">The Doom Claus and Santa hero cats, the card, route dots and snow in December. Off means the normal app.</div>
+      </div>
+      <label class="switch"><input id="festiveToggle" type="checkbox"><span></span></label>
+    </div>
+    <div class="switch-row" id="doomRow" style="margin-top:14px">
+      <div>
+        <div class="label">Doomsday Week</div>
+        <div class="hint">14 to 20 December: iron and teal, the Doomsday cat and a countdown. Off keeps the season look all week.</div>
+      </div>
+      <label class="switch"><input id="doomToggle" type="checkbox"><span></span></label>
+    </div>
+    <div class="switch-row" id="snowRow" style="margin-top:14px">
+      <div>
+        <div class="label">Falling snow</div>
+        <div class="hint">A few flat white dots drifting down. Also off whenever your phone removes animations.</div>
+      </div>
+      <label class="switch"><input id="snowToggle" type="checkbox"><span></span></label>
+    </div>
+  </div>
+
   <div class="group">
     <label class="group-title">The trio</label>
+    <div class="festive-card" id="festiveCard" hidden></div>
     <div class="club-hero" id="clubHero"></div>
     <div class="parade" id="parade" aria-hidden="true"></div>
     <div class="switch-row" id="heroRow" hidden>
@@ -360,6 +388,7 @@
 <script src="icons.js"></script>
 <script src="placenames.js"></script>
 <script src="streak.js"></script>
+<script src="festive.js"></script>
 <script src="commute.js"></script>
 <script src="savecode.js"></script>
 <script src="progress.js"></script>

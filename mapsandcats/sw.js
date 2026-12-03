@@ -1,13 +1,16 @@
 /* Maps and Cats service worker — offline shell + over-the-air updates.
    Bump VERSION (and APP_VERSION in app.js, version.json) to ship an update. */
-const VERSION = '2.7.0';
+const VERSION = '2.8.0';
 const CACHE = 'mapsandcats-' + VERSION;
 const SHELL = [
-  './', 'index.html', 'app.css', 'app.js', 'icons.js', 'placenames.js', 'streak.js', 'commute.js', 'savecode.js', 'progress.js', 'manifest.webmanifest',
+  './', 'index.html', 'app.css', 'app.js', 'icons.js', 'placenames.js', 'streak.js', 'festive.js', 'commute.js', 'savecode.js', 'progress.js', 'manifest.webmanifest',
   'favicon-32.png', 'favicon-48.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'icon-monochrome-512.png', 'assets/logo/logo-96.png', 'assets/profile.png',
   'vendor/maplibre/maplibre-gl.js', 'vendor/maplibre/maplibre-gl.css',
-  ...['smile','grin','smirk','confident','angry','shocked','sad','scared','loaf'].flatMap(n => [0, 1, 2, 3, 4].map(v => `assets/hero/hero-${n}-${v}.svg`)), 'assets/hero/hero-locked.svg',
+  ...['smile','grin','smirk','confident','angry','shocked','sad','scared','loaf'].flatMap(n => [0, 1, 2, 3, 4, 5, 6, 7].map(v => `assets/hero/hero-${n}-${v}.svg`)), 'assets/hero/hero-locked.svg',
   'assets/cats/crying-cat.png',
+  // Festive 2026 Christmas Week art: Santa, the Santa cat per mood, and the pair and trio shown on the Cat Club card
+  'assets/santa/santa.png', ...['smile','grin','smirk','kiss','plain','pout','cry','weary','love','joy','black','day'].map(n => `assets/santa/santacat-${n}.png`),
+  ...['trio','pair'].flatMap(k => ['day','plain'].map(n => `assets/santa/${k}-${n}.png`)),
   ...['cat-face','cat','grin-cat','grin-smile-cat','smirk-cat','black-cat','kissing-cat','heart-eyes-cat','paws'].map(n => `assets/cats/${n}.svg`),
 ];
 
