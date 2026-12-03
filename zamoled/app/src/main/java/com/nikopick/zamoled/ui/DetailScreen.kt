@@ -132,7 +132,6 @@ import com.nikopick.zamoled.data.Resolution
 import com.nikopick.zamoled.data.Screen
 import com.nikopick.zamoled.data.WallpaperActions
 import com.nikopick.zamoled.data.WallpaperTarget
-import com.nikopick.zamoled.gen.Category
 import com.nikopick.zamoled.gen.DoodleLayout
 import com.nikopick.zamoled.gen.Palette
 import com.nikopick.zamoled.gen.Palettes
@@ -575,7 +574,7 @@ private fun CustomizePanel(
         ) {
             when (tab) {
                 EditTab.DESIGN -> {
-                    val designs = remember(spec.style.category) { Styles.of(spec.style.category) }
+                    val designs = remember(spec.style.category) { Styles.designsOf(spec.style.category) }
                     SectionLabel("Design  /  ${spec.style.category.label}")
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 2.dp)) {
                         items(designs, key = { it.id }) { st ->
@@ -587,16 +586,17 @@ private fun CustomizePanel(
                             )
                         }
                     }
-                    // Arrangement only changes styles that lay doodles out across the page.
-                    if (spec.style.category == Category.DOODLE || spec.style.category == Category.LAB) {
+                    // Arrangement only changes styles that lay things out across the page: Doodle and Lab, and the Christmas styles.
+                    val arrangements = spec.style.arrangements
+                    if (arrangements != null) {
                         SectionLabel("Arrangement")
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 2.dp)) {
-                            items(DoodleLayout.choices, key = { it.id }) { l ->
+                            items(arrangements, key = { it.id }) { l ->
                                 val selected = spec.layoutId == l.id
                                 FilterChip(
                                     selected = selected,
                                     onClick = { onLayout(l.id) },
-                                    label = { Text(l.label) },
+                                    label = { Text(spec.style.arrangementLabel(l)) },
                                     leadingIcon = if (l == DoodleLayout.AUTO) {
                                         { Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
                                     } else {
@@ -613,7 +613,7 @@ private fun CustomizePanel(
                     if (spec.style.usesPalette) {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 2.dp)) {
                             item(key = "auto") { PaletteSwatch(null, selected = spec.paletteId == "auto") { onPalette("auto") } }
-                            items(Palettes.choices, key = { it.id }) { p -> PaletteSwatch(p, selected = spec.paletteId == p.id) { onPalette(p.id) } }
+                            items(Palettes.choicesFor(spec.style), key = { it.id }) { p -> PaletteSwatch(p, selected = spec.paletteId == p.id) { onPalette(p.id) } }
                         }
                     } else {
                         Text("This design has its own fixed colours.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

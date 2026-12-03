@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.BrokenImage
 import androidx.compose.material.icons.rounded.Church
@@ -64,6 +65,7 @@ import com.nikopick.zamoled.gen.Category
 
 val Category.icon: ImageVector
     get() = when (this) {
+        Category.CHRISTMAS -> Icons.Rounded.AcUnit
         Category.DOODLE -> Icons.Rounded.Gesture
         Category.MATERIAL -> Icons.Rounded.PhoneAndroid
         Category.LAB -> Icons.Rounded.Science
@@ -82,6 +84,7 @@ val Category.icon: ImageVector
 
 /** Each category gets its own expressive shape, in the style of Material 3's shape library. */
 fun Category.polygon(): RoundedPolygon = when (this) {
+    Category.CHRISTMAS -> RoundedPolygon.star(6, radius = 1f, innerRadius = 0.55f, rounding = CornerRounding(0.12f))
     Category.DOODLE -> RoundedPolygon.star(8, radius = 1f, innerRadius = 0.78f, rounding = CornerRounding(0.18f))
     Category.MATERIAL -> RoundedPolygon.star(9, radius = 1f, innerRadius = 0.82f, rounding = CornerRounding(0.32f))
     Category.LAB -> RoundedPolygon.star(6, radius = 1f, innerRadius = 0.7f, rounding = CornerRounding(0.28f))

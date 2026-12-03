@@ -28,6 +28,8 @@ enum class DoodleLayout(val id: String, val label: String) {
         fun byId(id: String): DoodleLayout = entries.firstOrNull { it.id == id } ?: AUTO
         /** Everything the picker offers. */
         val choices: List<DoodleLayout> get() = entries
+        /** What the Christmas styles offer: Scatter, Drift (shown as "Drift", the diagonal one) and Frame (the edges). */
+        val CHRISTMAS: List<DoodleLayout> = listOf(AUTO, SCATTER, DIAGONAL, FRAME)
         private val random = entries.filter { it != AUTO }
         fun resolve(id: String, seed: Long): DoodleLayout {
             val l = byId(id)

@@ -47,13 +47,29 @@ object Palettes {
         Palette("cyber", "Cyberpunk", intArrayOf(c(0xFF22EEFF), c(0xFFFF3FDC), c(0xFFFFBE1A), c(0xFF8A5CFF))),
     )
 
+    /**
+     * Festive palettes, offered in the Palette row only for Christmas styles (see [choicesFor]). They are kept out of [all] on
+     * purpose: Auto picks by index into [all], so adding there would change what every saved wallpaper looks like.
+     * Gold already exists in [all] and the Christmas styles use it as is.
+     */
+    val festive: List<Palette> = listOf(
+        Palette("ice", "Ice", intArrayOf(c(0xFFF4F4F6), c(0xFF3DF5D0), c(0xFF9EDBFF), c(0xFFFFD34D))),
+        Palette("holly", "Holly", intArrayOf(c(0xFF4ADE80), c(0xFFFF6B6B), c(0xFFF4F4F6))),
+        Palette("teal", "Teal", intArrayOf(c(0xFF3DF5D0), c(0xFF9BFFE8), c(0xFFF4FCFF))),
+        Palette("xmas", "Red + green", intArrayOf(c(0xFFFF6B6B), c(0xFF4ADE80), c(0xFFFFD34D), c(0xFFF4F4F6))),
+    )
+
     /** Material You colours from the system theme; set by the app theme at startup. */
     @Volatile
     var you: Palette = Palette("you", "Material You", intArrayOf(c(0xFFA8C7FA), c(0xFFFFB0CB), c(0xFFC2E7FF)))
 
     val choices: List<Palette> get() = listOf(you) + all
 
-    fun byId(id: String): Palette = all.firstOrNull { it.id == id } ?: all[0]
+    /** The palettes the Detail screen offers for [style]: Christmas styles also get the festive ones, first. */
+    fun choicesFor(style: Style): List<Palette> =
+        if (style.category == Category.CHRISTMAS) listOf(you) + festive + all else choices
+
+    fun byId(id: String): Palette = all.firstOrNull { it.id == id } ?: festive.firstOrNull { it.id == id } ?: all[0]
 
     fun resolve(id: String, seed: Long, style: Style? = null): Palette = when (id) {
         "auto" -> {
@@ -68,6 +84,8 @@ object Palettes {
 }
 
 enum class Category(val label: String) {
+    /** Festive 2026. Shown in the picker only until [ChristmasWindow.LAST_DAY]; its styles keep opening from favourites and links. */
+    CHRISTMAS("Christmas"),
     DOODLE("Doodle"),
     LAB("Lab"),
     WORDS("Words"),
@@ -113,7 +131,7 @@ data class WallpaperSpec(
     }
     val style: Style get() = Styles.byId(styleId)
     val palette: Palette get() = Palettes.resolve(paletteId, seed, style)
-    val layout: DoodleLayout get() = DoodleLayout.resolve(layoutId, seed)
+    val layout: DoodleLayout get() = style.resolveLayout(layoutId, seed)
 
     companion object {
         fun fromKey(key: String): WallpaperSpec? {
@@ -346,6 +364,32 @@ abstract class Style(val id: String, val name: String, val category: Category) {
         Category.MATERIAL -> 0.5f
         else -> 0.9f
     }
+
+    /**
+     * The arrangements the Arrangement row offers for this style, or null when the style has none. Doodle and Lab take every one;
+     * Christmas styles take Scatter, Drift (the diagonal one) and Frame (the edges).
+     */
+    open val arrangements: List<DoodleLayout>? get() = when (category) {
+        Category.DOODLE, Category.LAB -> DoodleLayout.choices
+        Category.CHRISTMAS -> DoodleLayout.CHRISTMAS
+        else -> null
+    }
+
+    /** The chip label for [layout] in this style's Arrangement row. */
+    fun arrangementLabel(layout: DoodleLayout): String =
+        if (category == Category.CHRISTMAS && layout == DoodleLayout.DIAGONAL) "Drift" else layout.label
+
+    /**
+     * The arrangement [Scene.layout] gets. Auto (and a layout this style does not offer, e.g. carried over from a Doodle wallpaper
+     * when the design is switched) is picked from the seed among the arrangements the style does offer.
+     */
+    fun resolveLayout(layoutId: String, seed: Long): DoodleLayout {
+        val offered = arrangements?.filter { it != DoodleLayout.AUTO } ?: return DoodleLayout.resolve(layoutId, seed)
+        val l = DoodleLayout.byId(layoutId)
+        if (l in offered) return l
+        return offered[(seed xor 0x9E3779B9L).toULong().mod(offered.size.toUInt()).toInt()]
+    }
+
     abstract fun draw(s: Scene)
 }
 
@@ -558,8 +602,20 @@ object Styles {
         LanternFestival, Candles, Jellyfish, Fireflies,
     ) + NatureWorld.styles + GlitchWorld.styles + LabWorld.styles + WordsWorld.styles + SpaceWorld.styles
 
-    /** Every style shown in the app; the Night Photos only when their images are bundled (not in the Windows app). */
-    val all: List<Style> get() = when {
+    /** Every style shown in the app: the regular ones, plus the Christmas ones while [ChristmasWindow] is open. */
+    val all: List<Style> get() {
+        val shown = shownCore
+        if (!ChristmasWindow.visibleNow()) return shown
+        val m = memo
+        if (m != null && m.from === shown) return m.list
+        return (shown + ChristmasStyles.all).also { memo = Memo(shown, it) }
+    }
+
+    private class Memo(val from: List<Style>, val list: List<Style>)
+    @Volatile private var memo: Memo? = null
+
+    /** Every regular style shown in the app; the Night Photos only when their images are bundled (not in the Windows app). */
+    private val shownCore: List<Style> get() = when {
         PhotoPack.ready && HeroPack.available -> allWithPhotosAndHero
         PhotoPack.ready -> allWithPhotos
         HeroPack.available -> baseWithHero
@@ -614,17 +670,24 @@ object Styles {
         "m3_pills" to "Pattern", "m3_arches" to "Pattern",
         "m3_components" to "Interface", "m3_aura" to "Glow", "m3_overlap" to "Glow",
         "gatti" to "Cats",
+        // Christmas
+        "christmas-snowfall" to "Snow", "christmas-snowfall-rich" to "Snow",
+        "christmas-crystals" to "Crystals", "christmas-crystals-rich" to "Crystals", "christmas-frosted-crystal" to "Crystals",
         "space_doodles" to "Space",
     )
 
     /** True for any style the app can still draw, including retired ones. */
-    fun known(id: String): Boolean = (aliases[id] ?: id).let { k -> all.any { it.id == k } || retired.any { it.id == k } }
+    fun known(id: String): Boolean = (aliases[id] ?: id).let { k -> shownCore.any { it.id == k } || retired.any { it.id == k } || ChristmasStyles.all.any { it.id == k } }
 
+    /** Christmas styles resolve at any date, so saved favourites and shared links keep opening after the window closes. */
     fun byId(id: String): Style {
         val key = aliases[id] ?: id
-        return all.firstOrNull { it.id == key } ?: retired.firstOrNull { it.id == key } ?: PhotoWorld.styles.firstOrNull { it.id == key }?.takeIf { PhotoPack.ready } ?: HeroClub.takeIf { key == it.id && HeroPack.ready } ?: all[0]
+        return shownCore.firstOrNull { it.id == key } ?: retired.firstOrNull { it.id == key } ?: ChristmasStyles.all.firstOrNull { it.id == key } ?: PhotoWorld.styles.firstOrNull { it.id == key }?.takeIf { PhotoPack.ready } ?: HeroClub.takeIf { key == it.id && HeroPack.ready } ?: shownCore[0]
     }
     fun of(category: Category): List<Style> = all.filter { it.category == category }
+
+    /** The designs the Detail screen's Design row lists: like [of], but a Christmas style still sees its siblings after the window closes. */
+    fun designsOf(category: Category): List<Style> = if (category == Category.CHRISTMAS) ChristmasStyles.all else of(category)
 
     /** The sub-category a style is browsed under. */
     fun subcategoryOf(style: Style): String = subcategories[style.id] ?: style.name
