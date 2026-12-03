@@ -1,7 +1,7 @@
 {
-  "versionCode": 28,
-  "versionName": "2.6.0",
+  "versionCode": 29,
+  "versionName": "2.7.0",
   "apkUrl": "https://raw.githubusercontent.com/VK-VfX/nikezverapps/main/purrcast/dist/skypix.apk",
-  "sha256": "25afb1898022e093d8c73df30b4c66a02d3c687a1a016b7518e344844dbaf7db",
-  "notes": "Seven new things: a commute rain check (Rain at 5:30, leave early), a UV safe-sun timeline, a moon phase widget, a weekly recap, a Quick Settings tile, a What to wear cat and Share this weather."
+  "sha256": "677830f658b3574bdba618d401c8649b8ee16d2ca50ad38a7b467243c3717e7f",
+  "notes": "Festive 2026: from 4 Dec a Doom Claus hero cat, a festive card and falling snow; Doomsday Week (14 to 20 Dec) with a countdown to Friday 18; Christmas Week (21 to 27 Dec) with a Santa-hat hero cat and your weather cat with Santa cat and Santa. Three switches in Settings turn it all off."
 }

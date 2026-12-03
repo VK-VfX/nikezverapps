@@ -2,7 +2,7 @@
 
 | Part | Used in | Licence |
 |---|---|---|
-| Noto Emoji cat artwork, © Google (https://github.com/googlefonts/noto-emoji), packaged with svgmoji | all three | Apache-2.0 (svgmoji: MIT). Texts in `mapsandcats/assets/cats/` |
+| Noto Emoji cat artwork and, for Christmas Week 2026, the Noto Santa Claus figure (U+1F385), © Google (https://github.com/googlefonts/noto-emoji), packaged with svgmoji; the Santa cat is a Noto cat face with a hat, beard and coat drawn by the project (`trio-art/santa`) | all three | Apache-2.0 (svgmoji: MIT). Texts in `mapsandcats/assets/cats/` |
 | MapLibre GL JS | Maps and Cats | BSD-3-Clause. Text in `mapsandcats/vendor/maplibre/LICENSE.txt` |
 | Map data © OpenStreetMap contributors | Maps and Cats, Purrcast (place names) | ODbL 1.0 (https://www.openstreetmap.org/copyright) |
 | Map tiles and styles: OpenFreeMap, OpenMapTiles | Maps and Cats | see https://openfreemap.org |

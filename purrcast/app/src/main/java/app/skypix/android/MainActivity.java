@@ -30,6 +30,8 @@ import android.widget.TimePicker;
 import android.widget.Toast;
 
 import app.skypix.core.Cards;
+import app.skypix.core.Festive;
+import app.skypix.core.Glyphs;
 import app.skypix.core.Wmo;
 import app.skypix.core.Weather;
 import app.skypix.weather.R;
@@ -51,6 +53,7 @@ public class MainActivity extends Activity {
     private TextView statusText;
     private FrameLayout rootView;
     private Ui.SkyTint skyTint;
+    private Ui.Snow snowView;
     private int titleTaps;
     private long lastTitleTap;
     private boolean refreshing;
@@ -305,8 +308,21 @@ public class MainActivity extends Activity {
 
         addBanners();
 
+        // Festive 2026: a card per phase (only while the Festive look switch is on and the date is inside a window)
+        app.skypix.core.Festive.Info festive = Store.festive(this);
+        boolean festiveOn = app.skypix.core.Festive.active(festive);
+        if (festiveOn) {
+            String nowLine = null;
+            if (d.ready()) {
+                Weather.Now fn = d.weather.now(d.nowSec);
+                nowLine = d.units.t(fn.temp) + " and " + Wmo.label(fn.code);
+            }
+            content.addView(new Ui.FestiveCard(this, festive, nowLine, !d.ready()), lp(-1, -2, 16));
+        }
+        d.festiveCaption = festiveOn && app.skypix.core.Festive.caption(festive).length() > 0;
+
         if (d.ready()) {
-            addCard(Cards.NOW_WIDE, 160, null, d, 20);
+            addCard(Cards.NOW_WIDE, d.festiveCaption ? 178 : 160, null, d, 20);
             Ui.Btn shareBtn = new Ui.Btn(this, "Share this weather", false);
             shareBtn.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { WeatherShare.share(MainActivity.this); }
@@ -355,6 +371,8 @@ public class MainActivity extends Activity {
             content.addView(err, lp(-1, -2, 14));
         }
 
+        syncSnow();
+
         if (pendingScrollKind < 0) scroll.post(new Runnable() {
             @Override public void run() { scroll.scrollTo(0, keepY); }
         });
@@ -364,6 +382,18 @@ public class MainActivity extends Activity {
             if (target != null) scroll.post(new Runnable() {
                 @Override public void run() { scroll.smoothScrollTo(0, Math.max(0, target.getTop() - Ui.dp(MainActivity.this, 8))); }
             });
+        }
+    }
+
+    /** Adds or removes the falling-snow layer: festive phases but Doomsday Week, switch on, system animations not removed. */
+    private void syncSnow() {
+        boolean want = Store.snowing(this);
+        if (want && snowView == null) {
+            snowView = new Ui.Snow(this);
+            rootView.addView(snowView, new FrameLayout.LayoutParams(-1, -1));
+        } else if (!want && snowView != null) {
+            rootView.removeView(snowView);
+            snowView = null;
         }
     }
 
@@ -710,6 +740,32 @@ public class MainActivity extends Activity {
             row(box, "Hero cat", "Install Zamoled and Maps and Cats to meet the masked hero cat", null);
         }
 
+        row(box, "Festive look", "4 Dec to 3 Jan: a Doom Claus hero cat, a festive card and snow. Off keeps the normal app",
+                toggle(Store.festiveOn(this), new CompoundButton.OnCheckedChangeListener() {
+                    @Override public void onCheckedChanged(CompoundButton b, boolean on) {
+                        Store.setFestiveOn(MainActivity.this, on);
+                        Store.applyHero(MainActivity.this);
+                        WidgetUpdater.updateAll(MainActivity.this);
+                        rebuild();
+                    }
+                }));
+        row(box, "Doomsday Week", "14 to 20 Dec: a teal and iron look with a countdown to Friday 18. Off keeps the festive look",
+                toggle(Store.doomsdayOn(this), new CompoundButton.OnCheckedChangeListener() {
+                    @Override public void onCheckedChanged(CompoundButton b, boolean on) {
+                        Store.setDoomsdayOn(MainActivity.this, on);
+                        Store.applyHero(MainActivity.this);
+                        WidgetUpdater.updateAll(MainActivity.this);
+                        rebuild();
+                    }
+                }));
+        row(box, "Falling snow", "A few white dots drifting down. Stops when Android's remove animations is on",
+                toggle(Store.snowOn(this), new CompoundButton.OnCheckedChangeListener() {
+                    @Override public void onCheckedChanged(CompoundButton b, boolean on) {
+                        Store.setSnowOn(MainActivity.this, on);
+                        syncSnow();
+                    }
+                }));
+
         row(box, "Animate on unlock", "5 seconds of weather motion each time you open your phone",
                 toggle(Store.animate(this), new CompoundButton.OnCheckedChangeListener() {
                     @Override public void onCheckedChanged(CompoundButton b, boolean on) {
@@ -937,6 +993,9 @@ public class MainActivity extends Activity {
     private void addPlaces() {
         LinearLayout box = section("Saved places", 0);
         final Context app = getApplicationContext();
+        Festive.Info fest = Store.festive(this);
+        boolean xmasWeek = fest.phase == Festive.Phase.CHRISTMAS && Glyphs.cats;
+        boolean xmasDay = fest.peak();
         for (final Places.Saved sp : Places.list(this)) {
             Weather w = Places.loadWeather(this, sp.id);
             String sub = sp.place.title();
@@ -960,7 +1019,22 @@ public class MainActivity extends Activity {
             both.setOrientation(LinearLayout.HORIZONTAL);
             both.addView(maps, new LinearLayout.LayoutParams(-2, -2));
             both.addView(remove, new LinearLayout.LayoutParams(-2, -2));
-            row(box, sp.name, sub, both);
+            LinearLayout placeRow = row(box, sp.name, sub, both);
+            if (xmasWeek && w != null) {
+                // Christmas Week: the place's weather cat with Santa cat, small, in front of the name
+                Weather.Now pn = w.now(System.currentTimeMillis() / 1000L);
+                android.graphics.Bitmap art = AndroidGfx.emojiBitmap("pair_" + Festive.trioMood(
+                        Glyphs.catFor(Wmo.icon(pn.code, pn.isDay)), xmasDay));
+                if (art != null) {
+                    ImageView iv = new ImageView(this);
+                    iv.setImageBitmap(art);
+                    iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                    iv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                    LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(Ui.dp(this, 52), Ui.dp(this, 30));
+                    ip.rightMargin = Ui.dp(this, 10);
+                    placeRow.addView(iv, 0, ip);
+                }
+            }
         }
         Ui.Btn search = new Ui.Btn(this, "Search", true);
         search.setOnClickListener(new View.OnClickListener() {
@@ -1240,7 +1314,14 @@ public class MainActivity extends Activity {
                 + "REWARDS\n"
                 + "Every 10 days of streak (10, 20, 30 ...) earns a special wallpaper in Zamoled. It appears here when it is ready; "
                 + "tap Claim and Zamoled opens it, ready to save. Your best streak counts, so a missed day never takes a reward away. "
-                + "Besides that there are the cat's moods and cheers here, and levels in Maps and Cats.";
+                + "Besides that there are the cat's moods and cheers here, and levels in Maps and Cats.\n\n"
+                + "FESTIVE WEEKS (4 DEC TO 3 JAN)\n"
+                + "Only your phone's date decides, nothing is downloaded. From 4 Dec the hero cat wears a Doom Claus look and a festive card shows on Today, with snow. "
+                + "Doomsday Week (14 to 20 Dec) goes teal and iron, with a countdown to Friday 18 and no snow. "
+                + "Christmas Week (21 to 27 Dec) brings a Santa-hat hero cat, a countdown to Friday 25, and your weather cat together with Santa cat and Santa on the Now card, the wide widget, saved places and notifications. "
+                + "The hero cat only shows once all three apps are installed. "
+                + "In Settings, Festive look turns it all off, Doomsday Week turns off just those dates (they use the festive look instead), and Falling snow turns off the dots "
+                + "(snow also stops when Android's remove animations is on).";
         new android.app.AlertDialog.Builder(this).setTitle("How the Cat Club works").setMessage(msg)
                 .setPositiveButton("Got it", null).show();
     }

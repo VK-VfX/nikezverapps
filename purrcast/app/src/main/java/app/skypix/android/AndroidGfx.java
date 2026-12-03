@@ -178,6 +178,16 @@ final class AndroidGfx implements Gfx {
         c.drawBitmap(b, src, rf, emojiPaint);
     }
 
+    @Override public void emojiFit(String name, float x, float y, float w, float h) {
+        Bitmap b = emojiBitmap(name);
+        if (b == null || b.getWidth() == 0 || b.getHeight() == 0) return;
+        float k = Math.min(w / b.getWidth(), h / b.getHeight());
+        float dw = b.getWidth() * k, dh = b.getHeight() * k;
+        src.set(0, 0, b.getWidth(), b.getHeight());
+        rf.set(x + (w - dw) / 2f, y + (h - dh) / 2f, x + (w + dw) / 2f, y + (h + dh) / 2f);
+        c.drawBitmap(b, src, rf, emojiPaint);
+    }
+
     @Override public void fillPolygon(float[] xs, float[] ys, int argb) {
         if (xs.length < 3) return;
         path.reset();

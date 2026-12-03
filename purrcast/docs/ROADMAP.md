@@ -79,6 +79,17 @@ Rules: no snow-only dependencies (owner is in Malaysia: rain, thunder, haze, hea
 - **Share this weather** (`android/WeatherShare.java`): a portrait picture saved to Pictures/Purrcast and sent to the share sheet (text only below Android 10).
 JVM checks: `tools/app/skypix/tools/FeaturesTest.java`; look at the new cards with `MODE=extras scripts/preview.sh build/preview`.
 
+## Built, waiting for a release: Festive 2026 (owner said build; version 2.7.0, code 29)
+Contract: `docs/FESTIVE.md`, vectors `docs/festive-vectors.json`, art list `docs/FESTIVE-ASSETS.md`. Decided by the phone's local date only; the windows are the 2026 season (4 Dec 2026 to 3 Jan 2027), any other year is the normal app.
+- **Rules** (`core/Festive.java`, JVM test `tools/.../FestiveTest.java`): phase none|season|doomsday|christmas|afterglow, event, daysTo, stage, plus the copy, the hero look per phase and the trio art names.
+- **Settings** (Store `festive_on`, `doomsday_on`, `snow_on`, all default on, also in the backup): Festive look (master), Doomsday Week (off = those dates use the season look), Falling snow (also off when `ANIMATOR_DURATION_SCALE` is 0, and never in Doomsday Week).
+- **Hero cat**: `Glyphs.HERO_LOOKS` is 8; `HERO_RANDOM_LOOKS` (5) is what a random pick may use, so outside the festive weeks nothing changes. `Glyphs.festiveLook` (set by `Store.applyHero` and each widget refresh) forces look 5 (season, afterglow), 6 (Doomsday Week) or 7 (Christmas Week) wherever the hero cat shows (streak card, widgets), under the unchanged unlock rules.
+- **Today**: `Ui.FestiveCard` (label, headline, sub; 4dp edge, holly red, teal in Doomsday Week with iron grey text and no red), the countdown caption under the temperature on the Now wide card (`Cards.Data.festiveCaption`), `Ui.Snow` (24 flat dots, own layer, no touches).
+- **Christmas Week trio**: the weather cat (plain Noto) with Santa cat and Santa (`cat_trio_<mood>`, or `cat_pair_<mood>` when the slot is narrow) on the Now wide card and the 4x2 widget (static art, `Gfx.emojiFit`), a small pair in the saved-places rows, `cat_santacat_<mood>` as the notification large icon (not on emergency alerts). Fri 25 Dec uses the `day` art.
+- Help: the Cat Club "How it works" dialog has a Festive weeks section.
+- Not done on purpose: Zamoled and Maps and Cats (own contract), the Cat Club provider (no new column), a new widget size.
+- Checks: `FestiveTest`, `MODE=festive scripts/preview.sh build/preview` (Now wide per phase and the hero looks). Not yet on a real phone: the festive card, snow layer, settings rows and notification icon are Android views.
+
 ## Other ideas not built yet
 - Pollen / allergy levels.
 - Ongoing notification or lock-screen line.

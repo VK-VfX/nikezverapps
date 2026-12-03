@@ -10,9 +10,14 @@ public final class Glyphs {
     /** When true every weather cat is the masked hero cat in the emotion of that weather (all three apps installed, switch on). Image-only: notification text keeps the plain cat emoji. */
     public static volatile boolean hero = false;
 
-    /** Which of the five hero looks (mask and cape colour) is drawn, 0 to 4. The widget updater picks a new one each refresh. */
+    /** Which of the five everyday hero looks (mask and cape colour) is drawn, 0 to 4. The widget updater picks a new one each refresh. */
     public static volatile int heroVariant = 0;
-    public static final int HERO_LOOKS = 5;
+    /** All hero looks: 0 to 4 are the everyday ones, 5 to 7 belong to the festive weeks (see {@link Festive}). */
+    public static final int HERO_LOOKS = 8;
+    /** How many looks a random pick may choose from: only the everyday ones, so outside the festive weeks nothing changes. */
+    public static final int HERO_RANDOM_LOOKS = 5;
+    /** The festive hero look (5, 6 or 7) while a festive phase is on, else -1. Set before drawing (Store.applyHero). */
+    public static volatile int festiveLook = -1;
 
     /** The cat as an emoji character, for notification text (the system's Noto Color Emoji draws it). */
     public static String catEmoji(Icon ic) {
@@ -217,7 +222,7 @@ public final class Glyphs {
 
     private static void cat(Gfx g, Icon ic, float x, float y, float s, float t) {
         if (hero) {
-            g.emoji("hero_" + HeroMood.fromIcon(ic) + "_" + Math.floorMod(heroVariant, HERO_LOOKS), x, y, s);
+            g.emoji("hero_" + HeroMood.fromIcon(ic) + "_" + (festiveLook >= 0 ? festiveLook % HERO_LOOKS : Math.floorMod(heroVariant, HERO_RANDOM_LOOKS)), x, y, s);
             return;
         }
         String face = catFor(ic);

@@ -96,7 +96,8 @@ final class WidgetUpdater {
 
     static void update(Context ctx, AppWidgetManager m, int variant, int id, Cards.Data d) {
         // a different hero look (mask and cape colour) every time a widget is refreshed
-        app.skypix.core.Glyphs.heroVariant = new java.util.Random().nextInt(app.skypix.core.Glyphs.HERO_LOOKS);
+        app.skypix.core.Glyphs.heroVariant = new java.util.Random().nextInt(app.skypix.core.Glyphs.HERO_RANDOM_LOOKS);
+        app.skypix.core.Glyphs.festiveLook = app.skypix.core.Festive.heroLook(Store.festive(ctx));   // the date may have moved into or out of a festive phase since the process started
         push(ctx, m, variant, id, d, -1, 1f);
     }
 

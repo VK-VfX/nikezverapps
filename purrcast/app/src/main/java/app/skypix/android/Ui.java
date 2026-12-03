@@ -5,6 +5,8 @@ import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import app.skypix.core.Cards;
 import app.skypix.core.Gfx;
@@ -425,7 +427,7 @@ final class Ui {
             app.skypix.core.HeroCat.Phase ph = Store.heroPhase(c);
             this.hero = !Store.heroActive(c) ? null
                     : ph == app.skypix.core.HeroCat.Phase.HERO
-                    ? AndroidGfx.emojiBitmap("hero_" + app.skypix.core.HeroCat.emotion(Store.mood(c), streak) + "_" + new java.util.Random().nextInt(app.skypix.core.Glyphs.HERO_LOOKS))
+                    ? AndroidGfx.emojiBitmap("hero_" + app.skypix.core.HeroCat.emotion(Store.mood(c), streak) + "_" + heroLook(c))
                     : AndroidGfx.emojiBitmap(ph == app.skypix.core.HeroCat.Phase.SAD ? "cry" : "smirk");   // plain Noto cat: sad, then confident from day 3
             if (hero != null && ph == app.skypix.core.HeroCat.Phase.HERO && Store.animate(c) && Store.burstStep(c) != streak / 10) {
                 Store.setBurstStep(c, streak / 10);
@@ -436,6 +438,12 @@ final class Ui {
             this.mask = mask;
             this.shield = shield == null ? "" : shield;
             setContentDescription(streak + " day streak. Best " + best + " days. " + (10 - streak % 10) + " days to the next reward.");
+        }
+
+        /** The festive weeks pick the look (claus, doom, santa); otherwise one of the five everyday looks at random. */
+        private static int heroLook(Context c) {
+            int f = app.skypix.core.Festive.heroLook(Store.festive(c));
+            return f >= 0 ? f : new java.util.Random().nextInt(app.skypix.core.Glyphs.HERO_RANDOM_LOOKS);
         }
 
         static String cheer(int s) {
@@ -512,6 +520,114 @@ final class Ui {
                 float cx = x0 + (6 - i) * (dot * 2 + gap) + dot;
                 g.fillCircle(cx, y, dot * (on ? 0.85f : 0.55f), on ? violet(c) : divider(c));
             }
+        }
+    }
+
+    // ---- Festive 2026 (docs/FESTIVE.md) -------------------------------------------------------------------------------
+
+    /** Holly red, the decorative garnish: one 4dp card edge per screen. Never text, never in Doomsday Week. */
+    static int holly(Context c) { return isDark(c) ? 0xFFFF6B6B : 0xFFB3261E; }
+    /** Iron grey for Doomsday Week captions (7:1 or better on black and on white). */
+    static int iron(Context c) { return isDark(c) ? 0xFFB7BDC8 : 0xFF4A5260; }
+
+    /** A rounded card surface with a 4dp coloured edge down its left side (inside the corners). */
+    static final class EdgeSurface extends android.graphics.drawable.GradientDrawable {
+        private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final float u, radius;
+        private final android.graphics.Path clip = new android.graphics.Path();
+
+        EdgeSurface(Context c, int fill, int edgeColor, float radiusDp) {
+            u = c.getResources().getDisplayMetrics().density;
+            radius = radiusDp * u;
+            setCornerRadius(radius);
+            setColor(fill);
+            edge.setColor(edgeColor);
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            super.draw(canvas);
+            android.graphics.Rect b = getBounds();
+            clip.reset();
+            clip.addRoundRect(new android.graphics.RectF(b), radius, radius, android.graphics.Path.Direction.CW);
+            canvas.save();
+            canvas.clipPath(clip);
+            canvas.drawRect(b.left, b.top, b.left + 4 * u, b.bottom, edge);
+            canvas.restore();
+        }
+    }
+
+    /** The festive card on Today: a small caps label, a headline and a second line. Text views, so it wraps at 200% font scale. */
+    static final class FestiveCard extends LinearLayout {
+        FestiveCard(Context c, app.skypix.core.Festive.Info f, String nowLine, boolean showCaption) {
+            super(c);
+            setOrientation(VERTICAL);
+            boolean doom = f.phase == app.skypix.core.Festive.Phase.DOOMSDAY;
+            int p = dp(c, 20);
+            setPadding(p + dp(c, 4), dp(c, 16), p, dp(c, 18));
+            setBackground(new EdgeSurface(c, container(c), doom ? primary(c) : holly(c), CARD));
+            String label = app.skypix.core.Festive.cardLabel(f);
+            String cap = showCaption ? app.skypix.core.Festive.caption(f) : "";
+            TextView l = text(c, cap.length() > 0 ? label + "  \u00b7  " + cap : label, 12, 500, doom ? iron(c) : primary(c));
+            l.setTypeface(android.graphics.Typeface.create("monospace", android.graphics.Typeface.BOLD));
+            l.setLetterSpacing(0.06f);
+            addView(l);
+            TextView h = text(c, app.skypix.core.Festive.headline(f), 20, 500, onSurface(c));
+            h.setLineSpacing(0, 1.1f);
+            LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
+            hp.topMargin = dp(c, 6);
+            addView(h, hp);
+            String sub = app.skypix.core.Festive.sub(f, nowLine);
+            if (sub.length() > 0) {
+                TextView st = text(c, sub, 14.5f, 400, onSurfaceVar(c));
+                st.setLineSpacing(0, 1.15f);
+                LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
+                sp.topMargin = dp(c, 4);
+                addView(st, sp);
+            }
+        }
+    }
+
+    /** Falling snow: up to 24 flat dots drifting down, fading in and out at the ends. Draws nothing else, takes no touches, stops when off screen. */
+    static final class Snow extends View {
+        private static final int N = 24;
+        private final float[] x0 = new float[N], size = new float[N], speed = new float[N], phase = new float[N], sway = new float[N];
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final long start = android.os.SystemClock.uptimeMillis();
+        private final int rgb;
+
+        Snow(Context c) {
+            super(c);
+            float u = c.getResources().getDisplayMetrics().density;
+            java.util.Random r = new java.util.Random(2026);
+            for (int i = 0; i < N; i++) {
+                x0[i] = r.nextFloat();
+                size[i] = (1.5f + r.nextFloat() * 2f) * u;
+                speed[i] = 0.035f + r.nextFloat() * 0.05f;   // screens per second
+                phase[i] = r.nextFloat();
+                sway[i] = (6 + r.nextFloat() * 14) * u;
+            }
+            rgb = isDark(c) ? 0xFFFFFF : 0x8FA3C0;   // flat white on black; a cool grey-blue on the light theme so it stays visible
+            setClickable(false);
+            setFocusable(false);
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            float w = getWidth(), h = getHeight();
+            if (w <= 0 || h <= 0) return;
+            float t = (android.os.SystemClock.uptimeMillis() - start) / 1000f;
+            for (int i = 0; i < N; i++) {
+                float f = (t * speed[i] + phase[i]) % 1f;
+                float y = f * (h + 2 * size[i]) - size[i];
+                float x = x0[i] * w + (float) Math.sin(t * 0.6f + phase[i] * 6.28f) * sway[i];
+                float edge = Math.min(1f, Math.min(f, 1f - f) * 8f);   // opacity ramps in and out
+                p.setColor(0xFF000000 | rgb);
+                p.setAlpha((int) (200 * edge));
+                canvas.drawCircle(x, y, size[i], p);
+            }
+            postInvalidateDelayed(33);
         }
     }
 
