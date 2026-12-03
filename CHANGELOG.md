@@ -6,7 +6,7 @@ Newest first. Built from the git history and Zamoled's release notes. Entries fo
 
 ## Purrcast
 
-- **2.7.0 (not released yet)**: Festive 2026: a Doom Claus hero cat, Doomsday Week (14 to 20 Dec) and Christmas Week (21 to 27 Dec) with countdowns and a festive card, falling snow, the plain Noto cat paired with a Santa cat and Santa in Christmas Week. Three switches in Settings: Festive look, Doomsday Week, Falling snow. Ends 3 Jan 2027.
+- **2.7.0**: Festive 2026: a Doom Claus hero cat, Doomsday Week (14 to 20 Dec) and Christmas Week (21 to 27 Dec) with countdowns and a festive card, falling snow, the plain Noto cat paired with a Santa cat and Santa in Christmas Week. Three switches in Settings: Festive look, Doomsday Week, Falling snow. Ends 3 Jan 2027.
 - **2.6.0**: Seven new things: a commute rain check ("Rain at 5:30, leave early" before you set off), a UV safe-sun timeline, a moon phase card and widget, a weekly recap, a Quick Settings tile, a What to wear cat (also in the morning briefing) and Share this weather as a picture. Four new resizable widgets: Moon, UV today, What to wear and Weekly recap.
 - **2.5.1**: The status bar icon is now a cat resting on a cloud beside a sun.
 - **2.5.0**: The supercat power-up animation on the streak card: it springs in with rings of light the first time each 10-day step shows (not with animations off).
@@ -25,7 +25,7 @@ Newest first. Built from the git history and Zamoled's release notes. Entries fo
 
 ## Zamoled
 
-- **8.7.0 (not released yet)**: A pitch-black Christmas wallpaper category with 13 styles (Snowfall, Crystals, Star of Night, Frosted Crystal, Falling Gold, Glass Baubles, Snow Globe Night, Northern Ribbon, Aurora Ridge, Bokeh Lights, Moon Forest and richer Snowfall and Crystals). Every control works on every style. Listed until 3 Jan 2027; saved favourites keep opening.
+- **8.7.0**: A pitch-black Christmas wallpaper category with 13 styles (Snowfall, Crystals, Star of Night, Frosted Crystal, Falling Gold, Glass Baubles, Snow Globe Night, Northern Ribbon, Aurora Ridge, Bokeh Lights, Moon Forest and richer Snowfall and Crystals). Every control works on every style. Listed until 3 Jan 2027; saved favourites keep opening.
 - **8.6.0**: A fresher look for every wallpaper: a soft glow around the brightest parts (moons, fire, lines, lit windows, code) with the rest of the screen still pure black, and 16 retuned palettes. Crisp styles (doodles, pixel art, photos, words, Glance) keep their edges.
 - **8.5.0**: The supercat power-up animation in the Cat Club card: it springs in with rings of light the first time each 10-day step shows (not with remove-animations on).
 - **8.4.0**: The supercat rules (day 10, happier each day, sad then confident plain cat after a spent shield), and a brand new Supercat streak wallpaper: a big portrait in a halo of light, rays, rings and stars that grows richer every 10 days. Hero Club unlocks only while the supercat is out.
@@ -50,7 +50,7 @@ Newest first. Built from the git history and Zamoled's release notes. Entries fo
 
 ## Maps and Cats
 
-- **2.8.0 (not released yet)**: Festive 2026: Doom Claus hero cat, Doomsday Week and Christmas Week cards with countdowns, falling snow, festive route dots, a snowflake catch puff, a rare Doom Claus cat on Fri 18 Dec and a rare Santa cat on Fri 25 Dec. Three switches in Settings. Ends 3 Jan 2027.
+- **2.8.0**: Festive 2026: Doom Claus hero cat, Doomsday Week and Christmas Week cards with countdowns, falling snow, festive route dots, a snowflake catch puff, a rare Doom Claus cat on Fri 18 Dec and a rare Santa cat on Fri 25 Dec. Three switches in Settings. Ends 3 Jan 2027.
 - **2.7.0**: Weather chips on destinations, Home and Work, and a commute rain check: about 45 minutes before you leave it says "Rain at 5:30, leave early" (also while the app is closed on Android).
 - **2.6.0**: The supercat power-up animation: it pops in with rings of light the first time each 10-day step shows (not with reduced motion on).
 - **2.5.0**: The supercat arrives at a 10 day streak and grows happier each day; before that, or after a spent shield, the plain Noto cat (sad for two days, confident from the third).
