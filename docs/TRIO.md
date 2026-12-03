@@ -69,3 +69,6 @@ Maps and Cats uses the same holistic place-name logic as Purrcast (`mapsandcats/
 - A council typed into the search box ("Majlis Perbandaran Petaling Jaya Selatan") is searched as the place it governs ("Petaling Jaya Selatan").
 - The line under every result is street, neighbourhood, the town (never a council, never a county on its own) and the state; the country appears only when it is not the user's own.
 - "Near you" names where you are, e.g. "Near Seksyen 14, Petaling Jaya Selatan, Selangor".
+
+## Festive 2026 (seasonal, ends 3 Jan 2027)
+Purrcast 2.7.0 and Maps and Cats 2.8.0 decide a festive phase from the phone's local date (no network), using the same vectors, `docs/festive-vectors.json`. Zamoled 8.7.0 adds a Christmas wallpaper category listed until 3 Jan 2027. No new links, provider columns or stored cross-app data. Full contract: `docs/FESTIVE.md`.
