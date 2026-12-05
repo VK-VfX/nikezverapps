@@ -1,1 +1,1 @@
-{ "version": "2.9.0", "notes": "The weather cat: Purrcast's new reaction cat shows in the Cat Club block for the weather it last saw, wearing the festive look (Doomsday hood and mask, Christmas Santa hat). Needs Purrcast 2.8.0." }
+{ "version": "2.9.1", "notes": "Fixes 'Unexpected download address' when updating in the app (the project moved to a new GitHub name). If your installed version shows the error, install this one by hand once; after that updates work in the app." }

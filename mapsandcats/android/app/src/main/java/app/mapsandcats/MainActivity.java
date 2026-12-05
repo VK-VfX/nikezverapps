@@ -126,7 +126,7 @@ public class MainActivity extends Activity {
                 try {
                     Intent li = getPackageManager().getLaunchIntentForPackage(pkg);
                     if (li != null) { startActivity(li); return; }
-                    if (url != null && (url.startsWith("https://github.com/VK-VfX/") || url.startsWith("https://t.me/"))) startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                    if (url != null && (url.startsWith("https://github.com/VK-VfX/") || url.startsWith("https://github.com/nikezxvera/") || url.startsWith("https://t.me/"))) startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
                 } catch (Exception ignored) {}
             });
         }
@@ -257,7 +257,7 @@ public class MainActivity extends Activity {
                         Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(uri));
                         if (i.resolveActivity(getPackageManager()) != null) { startActivity(i); return; }
                     }
-                    if (fallback != null && fallback.startsWith("https://github.com/VK-VfX/")) startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(fallback)));
+                    if (fallback != null && (fallback.startsWith("https://github.com/VK-VfX/") || fallback.startsWith("https://github.com/nikezxvera/"))) startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(fallback)));
                 } catch (Exception ignored) {}
             });
         }

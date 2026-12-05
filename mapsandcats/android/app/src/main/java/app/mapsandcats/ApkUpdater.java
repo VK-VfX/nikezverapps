@@ -40,7 +40,7 @@ final class ApkUpdater {
 
     /** Never call on the main thread. Only this project's GitHub release downloads are accepted. */
     static void downloadAndInstall(Context c, String url, String sha256, Progress p) throws Exception {
-        if (url == null || !url.startsWith("https://github.com/VK-VfX/")) throw new IOException("Unexpected download address");
+        if (url == null || !(url.startsWith("https://github.com/VK-VfX/") || url.startsWith("https://github.com/nikezxvera/"))) throw new IOException("Unexpected download address");
         File dir = new File(c.getCacheDir(), "updates");
         dir.mkdirs();
         File[] old = dir.listFiles();

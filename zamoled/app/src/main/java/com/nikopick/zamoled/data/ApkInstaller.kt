@@ -34,7 +34,7 @@ object ApkInstaller {
 
     /** Downloads into the app's private cache and verifies the checksum when the release publishes one. */
     suspend fun download(context: Context, info: UpdateInfo, onProgress: (Int) -> Unit): File = withContext(Dispatchers.IO) {
-        require(info.apkUrl.startsWith("https://github.com/VK-VfX/")) { "Unexpected download address" }
+        require(info.apkUrl.startsWith("https://github.com/VK-VfX/") || info.apkUrl.startsWith("https://github.com/nikezxvera/")) { "Unexpected download address" }
         val dir = File(context.cacheDir, "updates").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
         val out = File(dir, "zamoled-${info.version}.apk")
