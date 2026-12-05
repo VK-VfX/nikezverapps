@@ -539,7 +539,7 @@ public final class Cards {
         Weather.Now n = d.weather.now(d.nowSec);
         Units u = d.units;
         float isz = clamp(w * 0.26f, 22, 40);
-        float real = r.icon(Wmo.icon(n.code, n.isDay), w - pad - isz, pad - 3, isz);
+        float real = r.icon(Reaction.now(d.weather, n, d.nowSec), w - pad - isz, pad - 3, isz);
         float cell = 1.5f;
         float pixTop = h - pad - r.pixH(cell);
         hiLo(r, pad, pixTop, cell, d.weather.todayMax(d.nowSec), d.weather.todayMin(d.nowSec), u, Gfx.LEFT);
@@ -732,7 +732,7 @@ public final class Cards {
         // weather orb top-left, high/low top-right
         boolean compact = w < 150;
         float isz = compact ? 22 : clamp(Math.min(w, h) * 0.26f, 22, 36);
-        r.iconOutlined(Wmo.icon(n.code, n.isDay), pad - 2, pad - 3, isz, 0xFF20304F);
+        r.iconOutlined(Reaction.now(d.weather, n, d.nowSec), pad - 2, pad - 3, isz, 0xFF20304F);
         float hiLoCell = compact ? 1.05f : 1.35f;
         hiLo(r, w - pad, pad + 1, hiLoCell, wx.todayMax(d.nowSec), wx.todayMin(d.nowSec), u, Gfx.RIGHT);
 
@@ -767,7 +767,7 @@ public final class Cards {
             float ts2 = clamp(h * 0.50f, 34, 56);
             r.text(u.t(n.temp), pad - 1, pad + ls2 + 4 + ts2 * 0.82f, ts2, Gfx.FONT_LIGHT, Gfx.LEFT, WHITE);
             float isz2 = clamp(h * 0.38f, 28, 44);
-            r.icon(Wmo.icon(n.code, n.isDay), w - pad - isz2, pad - 2, isz2);
+            r.icon(Reaction.now(d.weather, n, d.nowSec), w - pad - isz2, pad - 2, isz2);
             r.text(r.fit(Wmo.label(n.code), 13, Gfx.FONT_MEDIUM, w * 0.4f), w - pad, h - pad - 12, 13, Gfx.FONT_MEDIUM, Gfx.RIGHT, WHITE);
             r.text("L:" + u.t(wx.todayMin(d.nowSec)) + " H:" + u.t(wx.todayMax(d.nowSec)), w - pad, h - pad + 3, 13, Gfx.FONT_MEDIUM, Gfx.RIGHT, WHITE);
             return;
@@ -785,7 +785,7 @@ public final class Cards {
         r.text("L:" + u.t(wx.todayMin(d.nowSec)) + " H:" + u.t(wx.todayMax(d.nowSec)), pad, lhBase, lh, Gfx.FONT_MEDIUM, Gfx.LEFT, WHITE);
         float cBase = lhBase - 16;
         float ic = 18;
-        r.icon(Wmo.icon(n.code, n.isDay), pad - 2, cBase - ic - 1, ic);
+        r.icon(Reaction.now(d.weather, n, d.nowSec), pad - 2, cBase - ic - 1, ic);
         r.text(r.fit(Wmo.label(n.code), lh, Gfx.FONT_MEDIUM, w - 2 * pad - ic - 4), pad + ic + 3, cBase - 4, lh, Gfx.FONT_MEDIUM, Gfx.LEFT, WHITE);
     }
 
@@ -804,7 +804,7 @@ public final class Cards {
         Icon icon;
         if (nc == null) {
             Weather.Now n = wx.now(d.nowSec);
-            icon = Wmo.icon(n.code, n.isDay);
+            icon = Reaction.now(d.weather, n, d.nowSec);
             head = Wmo.isWet(n.code) ? "Raining now" : "No rain nearby";
             sub = "Hourly estimate";
         } else if (nc.state == Nowcast.STARTS) {
@@ -921,7 +921,7 @@ public final class Cards {
             r.text(hourText(t[0], is24), pad - 2, pad + ts * 0.80f, ts, Gfx.FONT_LIGHT, Gfx.LEFT, WHITE);
             r.text(minText(t[1]), pad - 2, pad + ts * 0.80f + ts * 0.90f, ts, Gfx.FONT_LIGHT, Gfx.LEFT, 0xE6FFFFFF);
             r.text(dateText(d, d.tzOffset), pad, h - pad + 1, 12.5f, Gfx.FONT_MEDIUM, Gfx.LEFT, T2);
-            if (n != null) r.icon(Wmo.icon(n.code, n.isDay), w - pad - 26, pad - 2, 26);
+            if (n != null) r.icon(Reaction.now(d.weather, n, d.nowSec), w - pad - 26, pad - 2, 26);
         } else {
             String time = hourText(t[0], is24) + ":" + minText(t[1]);
             float ts = clamp(h * 0.62f, 40, 110);
@@ -932,7 +932,7 @@ public final class Cards {
             r.text(dateText(d, d.tzOffset), pad, base + 22, 15, Gfx.FONT_MEDIUM, Gfx.LEFT, WHITE);
             if (n != null) {
                 float isz = clamp(h * 0.34f, 28, 44);
-                r.icon(Wmo.icon(n.code, n.isDay), w - pad - isz, pad - 2, isz);
+                r.icon(Reaction.now(d.weather, n, d.nowSec), w - pad - isz, pad - 2, isz);
                 r.text(d.units.t(n.temp), w - pad, pad + isz + 24, 24, Gfx.FONT_MEDIUM, Gfx.RIGHT, WHITE);
                 // The whole place name, bottom right. It wraps over as many lines as fit under the temperature and, when the
                 // date shares its row (wide cards), stays clear of the date; the type shrinks a little before anything is cut.
@@ -1201,7 +1201,7 @@ public final class Cards {
         }
 
         float iy = (h - real) / 2 - 10 * s;
-        Icon wxIcon = Wmo.icon(n.code, n.isDay);
+        Icon wxIcon = Reaction.now(d.weather, n, d.nowSec);
         if (trio) {
             // the trio is 372:140 and the pair 248:140: take the trio unless the slot is so narrow that the pair would draw much taller
             String mood = Festive.trioMood(Glyphs.catFor(wxIcon), d.festive.peak());
@@ -1227,7 +1227,7 @@ public final class Cards {
         Units u = d.units;
         Weather.Now n = wx.now(d.nowSec);
         float isz = clamp(w * 0.26f, 22, 40);
-        float real = r.icon(Wmo.icon(n.code, n.isDay), w - pad - isz, pad - 3, isz);
+        float real = r.icon(Reaction.now(d.weather, n, d.nowSec), w - pad - isz, pad - 3, isz);
         float ts = clamp(w * 0.36f, 32, 50);
         float nameH = placeBlock(r, d.place.shortName(), pad, pad, w - 2 * pad - real - 4, 46, 12, Gfx.FONT_MEDIUM, T2);
         float tBase = pad + Math.max(18, nameH + 6) + ts * 0.8f;
@@ -1893,15 +1893,6 @@ public final class Cards {
 
     // ---- ICON (1x1, 2x1, 2x2): no card, just the weather and the temperature ------------------------------------
 
-    private static Icon iconFor(Weather.Now n) {
-        Icon base = Wmo.icon(n.code, n.isDay);
-        boolean calm = base == Icon.SUN || base == Icon.MOON || base == Icon.PARTLY_DAY
-                || base == Icon.PARTLY_NIGHT || base == Icon.CLOUD;
-        double wind = Double.isNaN(n.wind) ? 0 : n.wind;
-        double gust = Double.isNaN(n.gust) ? 0 : n.gust;
-        return calm && (wind >= 35 || gust >= 55) ? Icon.WIND : base;
-    }
-
     private static void iconInk(R r, Icon icon, float x, float y, float size) {
         if (r.dark) r.icon(icon, x, y, size);
         else r.iconOutlined(icon, x, y, size, 0xCC0E1630);
@@ -1928,7 +1919,7 @@ public final class Cards {
             return;
         }
         Weather.Now n = d.weather.now(d.nowSec);
-        Icon icon = iconFor(n);
+        Icon icon = Reaction.now(d.weather, n, d.nowSec);
         Units u = d.units;
         String temp = u.t(n.temp);
         boolean wide = w >= h * 1.6f;

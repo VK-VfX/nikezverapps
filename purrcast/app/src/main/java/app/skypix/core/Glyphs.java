@@ -58,6 +58,10 @@ public final class Glyphs {
             case SLEEPY: return "kiss";
             case SUNRISE: return "smile";
             case SUNSET: return "kiss";
+            case PERFECT: case SUN_PATCH: return "smile";
+            case COZY: return "plain";
+            case BREEZY: return "kiss";
+            case RAINBOW: return "grin";
             default: return "weary";
         }
     }
@@ -66,7 +70,11 @@ public final class Glyphs {
     private static Icon vectorFor(Icon ic) {
         switch (ic) {
             case UMBRELLA: return Icon.RAIN;
-            case SWEAT: case SHADES: case SUNRISE: case SUNSET: return Icon.SUN;
+            case SWEAT: case SHADES: case SUNRISE: case SUNSET: case PERFECT: case SUN_PATCH: return Icon.SUN;
+            case RAINBOW: return Icon.PARTLY_DAY;
+            case COZY: return Icon.RAIN;
+            case BREEZY: return Icon.WIND;
+            case DISASTER: return Icon.STORM;
             case SHIVER: return Icon.SNOW;
             case MASK: return Icon.FOG;
             case SLEEPY: return Icon.MOON;
@@ -220,7 +228,16 @@ public final class Glyphs {
 
     private static final int INK = 0xFF1B1B1F, SWEAT_BLUE = 0xFF4FC3F7;
 
+    /** The reaction pictures are drawn on a 200-unit canvas around a 128-unit cat (room for clouds, hoods and props), so they are enlarged to keep the cat as big as the plain Noto face was. */
+    private static final float REACT_SCALE = 1.4f, REACT_DX = -0.2f, REACT_DY = -0.27f;
+
     private static void cat(Gfx g, Icon ic, float x, float y, float s, float t) {
+        // the reaction cat for this weather in the look of the festive window; older drawing below stays as the fallback
+        String rx = Reaction.name(ic, festiveLook);
+        if (rx != null && g.hasEmoji(rx)) {
+            g.emoji(rx, x + s * REACT_DX, y + s * REACT_DY, s * REACT_SCALE);
+            return;
+        }
         if (hero) {
             g.emoji("hero_" + HeroMood.fromIcon(ic) + "_" + (festiveLook >= 0 ? festiveLook % HERO_LOOKS : Math.floorMod(heroVariant, HERO_RANDOM_LOOKS)), x, y, s);
             return;

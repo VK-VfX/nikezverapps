@@ -217,6 +217,7 @@ public final class Preview {
             for (int r = 0; r < days.length; r++) {
                 Cards.Data d = Samples.data(sc[r % sc.length], false, false);
                 d.festive = app.skypix.core.Festive.on(2026, days[r][0], days[r][1]);
+                app.skypix.core.Glyphs.festiveLook = app.skypix.core.Festive.heroLook(d.festive);
                 d.festiveCaption = true;
                 g.drawImage(render(Cards.NOW_WIDE, 360, 178, u, true, d), Math.round(8 * u), Math.round((r * rowH + 6) * u), null);
                 d.festiveCaption = false;
@@ -226,6 +227,7 @@ public final class Preview {
                 g.setFont(new java.awt.Font("SansSerif", java.awt.Font.BOLD, Math.round(11 * u)));
                 g.drawString("2026-" + days[r][0] + "-" + days[r][1] + " " + app.skypix.core.Festive.on(2026, days[r][0], days[r][1]).phase.id() + " / " + sc[r % sc.length], Math.round(8 * u), Math.round((r * rowH + 238) * u));
             }
+            app.skypix.core.Glyphs.festiveLook = -1;
             g.dispose();
             dir.mkdirs();
             ImageIO.write(img, "png", new File(dir, "festive-nowwide.png"));

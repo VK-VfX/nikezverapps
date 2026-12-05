@@ -7,9 +7,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # Bump both for every release; the in-app updater compares VERSION_CODE (it must always go up).
-VERSION_CODE=29
-VERSION_NAME=2.7.0
-RELEASE_NOTES="Festive 2026: from 4 Dec a Doom Claus hero cat, a festive card and falling snow; Doomsday Week (14 to 20 Dec) with a countdown to Friday 18; Christmas Week (21 to 27 Dec) with a Santa-hat hero cat and your weather cat with Santa cat and Santa. Three switches in Settings turn it all off."
+VERSION_CODE=30
+VERSION_NAME=2.8.0
+RELEASE_NOTES="New weather cats: 23 reactions (a standing cat in perfect weather, sunny patch, cosy rain, rainbow, windy, hazy, disaster and more) drawn from Google Noto cats, on every widget and card. They wear the festive look too: Doomsday Week hood and mask, Christmas Week Santa hat."
 UPDATE_BASE=https://raw.githubusercontent.com/VK-VfX/nikezverapps/main/purrcast/dist
 
 DEPS=build/deps

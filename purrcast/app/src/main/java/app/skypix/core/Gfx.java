@@ -38,6 +38,9 @@ public interface Gfx {
     /** Draws a bundled Noto Emoji image (cat_<name>.png) into the square (x, y, size). */
     void emoji(String name, float x, float y, float size);
 
+    /** True when the bundled image cat_<name>.png exists (lets the reaction art fall back to the older cats when a picture is missing). */
+    boolean hasEmoji(String name);
+
     /** Draws a bundled image (cat_<name>.png) as large as fits inside the box (x, y, w, h), keeping its shape, centred. For the non-square Santa art. */
     void emojiFit(String name, float x, float y, float w, float h);
 

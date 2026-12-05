@@ -34,3 +34,6 @@ Three extra looks sit next to the five colour masks, nine emotions each, same fi
 
 ## Santa trio art (Christmas Week, `trio-art/santa`)
 Plain Noto cat (the weather face), the same face as a Santa cat (hat, white beard, red coat) and the Noto Santa Claus, per Purrcast weather face (smile, grin, smirk, kiss, plain, pout, cry, weary, love, joy, black for night) plus `day` for Christmas Day (heart eyes beside a kiss). Santa and Santa cat are drawn art only, never emoji characters in text.
+
+## Reaction cats (Purrcast 2.8.0, `trio-art/reactions`)
+Weather cats are a separate set from the hero cat: 23 states x 4 looks (normal, season, Doomsday Week, Christmas Week), picked by `core/Reaction.java` (vectors: `docs/reaction-vectors.json`). The hero cat stays on the streak card and Cat Club. Perfect weather = feels-like 22 to 29 C, no rain, wind under 20 km/h. Doomsday looks use teal and iron only (no red, no Santa). Missing art falls back to the old drawing.

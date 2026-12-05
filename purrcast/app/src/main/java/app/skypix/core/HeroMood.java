@@ -32,11 +32,11 @@ public final class HeroMood {
             case SHADES: return "confident";
             case PARTLY_DAY: case CLOUD: case FOG: return "smirk";
             case DRIZZLE: case RAIN: case UMBRELLA: return "sad";
-            case STORM: return "angry";
+            case STORM: case DISASTER: return "angry";
             case WIND: return "shocked";
             case SNOW: case SHIVER: case MASK: return "scared";
             case SWEAT: return "grin";
-            case MOON: case PARTLY_NIGHT: case SLEEPY: return "loaf";
+            case MOON: case PARTLY_NIGHT: case SLEEPY: case COZY: return "loaf";
             default: return "smile";
         }
     }

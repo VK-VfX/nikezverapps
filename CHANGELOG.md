@@ -6,6 +6,7 @@ Newest first. Built from the git history and Zamoled's release notes. Entries fo
 
 ## Purrcast
 
+- **2.8.0**: New weather cats: 23 reactions built from Google Noto cats (a standing cat in perfect weather, sunny patch, cosy rain, rainbow, breezy, windy, hazy, disaster, sleepy and more) replace the old weather faces on every card and widget. The festive looks carry over: Doomsday Week hood and mask, Christmas Week Santa hat. The hero cat stays on the streak card.
 - **2.7.0**: Festive 2026: a Doom Claus hero cat, Doomsday Week (14 to 20 Dec) and Christmas Week (21 to 27 Dec) with countdowns and a festive card, falling snow, the plain Noto cat paired with a Santa cat and Santa in Christmas Week. Three switches in Settings: Festive look, Doomsday Week, Falling snow. Ends 3 Jan 2027.
 - **2.6.0**: Seven new things: a commute rain check ("Rain at 5:30, leave early" before you set off), a UV safe-sun timeline, a moon phase card and widget, a weekly recap, a Quick Settings tile, a What to wear cat (also in the morning briefing) and Share this weather as a picture. Four new resizable widgets: Moon, UV today, What to wear and Weekly recap.
 - **2.5.1**: The status bar icon is now a cat resting on a cloud beside a sun.

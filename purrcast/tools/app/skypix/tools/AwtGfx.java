@@ -99,6 +99,10 @@ final class AwtGfx implements Gfx {
         g.drawImage(b, Math.round(x), Math.round(y), Math.round(size), Math.round(size), null);
     }
 
+    @Override public boolean hasEmoji(String name) {
+        return EMOJI.get(name) != null || new java.io.File("app/src/main/res/drawable-nodpi/cat_" + name + ".png").exists();
+    }
+
     @Override public void emojiFit(String name, float x, float y, float w, float h) {
         java.awt.image.BufferedImage b = EMOJI.get(name);
         if (b == null) {
