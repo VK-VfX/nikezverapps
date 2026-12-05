@@ -3,6 +3,7 @@ package app.skypix.android;
 import android.content.Context;
 import app.skypix.core.HeroMood;
 import app.skypix.core.Insights;
+import app.skypix.core.Reaction;
 import app.skypix.core.Recap;
 import app.skypix.core.Wmo;
 import android.location.Location;
@@ -64,6 +65,8 @@ final class Updater {
                 long now = System.currentTimeMillis() / 1000L;
                 java.util.List<Insights.Insight> ins = Insights.compute(w, Store.units(app), now);
                 Store.setMood(app, HeroMood.pick(Wmo.icon(w.now(now).code, w.now(now).isDay), ins.isEmpty() ? null : ins.get(0)));
+                String ra = Reaction.art(Reaction.now(w, w.now(now), now));
+                if (ra != null) Store.setReact(app, ra);
                 Notifier.alerts(app, place, w);
             }
             return w != null;

@@ -6,7 +6,7 @@ data moves only when you tap something, or as tiny read-only counts.
 
 | App | Package | Cat Club provider (read-only: day streak and shield text) | Deep link it receives |
 |---|---|---|---|
-| Purrcast | `app.skypix.weather` | `content://app.skypix.weather.catclub/stats` → `value`, `label`, `best`, `last`, `mood` | `purrcast://weather?lat=&lon=&name=` saves that place and fetches its forecast |
+| Purrcast | `app.skypix.weather` | `content://app.skypix.weather.catclub/stats` → `value`, `label`, `best`, `last`, `mood`, `react` | `purrcast://weather?lat=&lon=&name=` saves that place and fetches its forecast |
 | Zamoled | `com.nikopick.zamoled` | `content://com.nikopick.zamoled.catclub/stats` (day streak, shield) | `zamoled://w?k=<recipe>` a shared wallpaper; `zamoled://reward?day=10` the streak wallpaper; `zamoled://weather?mood=rain\|storm\|cloudy\|clear\|night\|snow\|fog` a wallpaper for the weather, with Purrcast's quiet zones |
 | Maps and Cats | `app.mapsandcats` | `content://app.mapsandcats.catclub/stats` (day streak, shield) | `mapsandcats://place?lat=&lon=&name=` shows that place and offers a route |
 
@@ -72,3 +72,6 @@ Maps and Cats uses the same holistic place-name logic as Purrcast (`mapsandcats/
 
 ## Festive 2026 (seasonal, ends 3 Jan 2027)
 Purrcast 2.7.0 and Maps and Cats 2.8.0 decide a festive phase from the phone's local date (no network), using the same vectors, `docs/festive-vectors.json`. Zamoled 8.7.0 adds a Christmas wallpaper category listed until 3 Jan 2027. No new links, provider columns or stored cross-app data. Full contract: `docs/FESTIVE.md`.
+
+## Weather cat (Purrcast 2.8.0, Zamoled 8.8.0, Maps and Cats 2.9.0)
+Purrcast's weather cats (reaction set, `trio-art/reactions`) are shared as the `react` column of the Cat Club provider: the state id (for example `rainy`, `perfect`, `disaster`). Older Purrcast versions send no column and the other apps show nothing. Zamoled (Cat Club card) and Maps and Cats (Cat Club block) draw `rx_<state>_<look>` at 128 px, in the festive look of the day computed from the date alone (n normal, s season and afterglow, d Doomsday Week, x Christmas Week). The hero cat and its `mood` are unchanged.

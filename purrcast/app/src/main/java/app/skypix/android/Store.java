@@ -236,6 +236,9 @@ final class Store {
 
     /** The hero-cat mood for the latest weather (see HeroMood); other apps read it from the Cat Club provider. */
     static String mood(Context c) { return sp(c).getString("hero_mood", "smile"); }
+    /** The weather-cat state for the latest weather (Reaction.art, e.g. "rainy"); the other apps draw it in their own festive look. */
+    static String react(Context c) { return sp(c).getString("react_art", "fair"); }
+    static void setReact(Context c, String a) { sp(c).edit().putString("react_art", a).apply(); }
     static void setMood(Context c, String m) { sp(c).edit().putString("hero_mood", m).apply(); }
 
     /** The "Show hero cat" switch (default on). The hero only shows while all three apps are installed. */

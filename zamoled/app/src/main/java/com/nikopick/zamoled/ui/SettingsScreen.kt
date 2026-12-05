@@ -265,6 +265,14 @@ fun SettingsScreen(ota: OtaState, prefs: Prefs, onBack: () -> Unit, onDaily: () 
                     HeroCat(pic, if (heroOpen) "The supercat feeling $heroMood" else "A cat", burst = heroOpen, step = state.count / 10)
                     Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                 }
+                val weatherCat = remember { Trio.react(context) }
+                if (weatherCat != null) {
+                    val wbmp = remember(weatherCat) { runCatching { context.assets.open(com.nikopick.zamoled.data.WeatherCat.file(weatherCat)).use { android.graphics.BitmapFactory.decodeStream(it) } }.getOrNull() }
+                    if (wbmp != null) Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Image(wbmp.asImageBitmap(), contentDescription = "Purrcast weather cat", modifier = Modifier.size(48.dp))
+                        Text("${com.nikopick.zamoled.data.WeatherCat.TEXT[weatherCat]} (Purrcast)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
                 val shield = remember { com.nikopick.zamoled.data.StreakStore.shieldLine(context) }
                 val rest = listOfNotNull(
                     "$kept wallpapers kept",

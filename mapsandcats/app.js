@@ -3,7 +3,7 @@
 (() => {
 'use strict';
 
-const APP_VERSION = '2.8.0';
+const APP_VERSION = '2.9.0';
 /* The log catcher: lines go to the shell's diagnostic log (shared only when you tap Share in About). No places, no searches. */
 const diag = (tag, msg) => { try { const t = window.AndroidTrio; if (t && t.diagLog) t.diagLog(tag, String(msg)); } catch {} };
 window.addEventListener('error', e => diag('js-error', (e.message || '') + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno));
@@ -446,10 +446,20 @@ function renderClubHero(sib) {
     : open ? 'Supercat feeling ' + mood : phase === 'SAD' ? 'The supercat comes back at a 10 day streak. Keep visiting!' : 'Looking confident. The supercat arrives at a 10 day streak.';
   box.innerHTML = streakRing(st.count) + `<img class="hero-cat" src="${src}" alt="${open ? 'The supercat feeling ' + mood : 'A cat'}" width="64" height="64">` + `<span class="hero-note">${note}</span>`;
   renderParade(open, mood);
+  renderWeatherCat(box, sib);
   /* power-up: the supercat pops in with a ring of light the first time each 10-day step is reached */
   const step = Math.floor(st.count / 10);
   if (open && S.burstStep !== step) { S.burstStep = step; save(); box.classList.remove('power'); void box.offsetWidth; box.classList.add('power'); }
   const row = $('#heroRow'); if (row) { row.hidden = !allThreeInstalled(); $('#heroToggle').checked = S.heroOn !== false; }
+}
+/* The weather cat: Purrcast's reaction cat for the weather it last saw, in the festive look of the day (Purrcast 2.8.0 and newer; older versions send nothing). */
+const RX_TEXT = { perfect: 'Purr-fect weather', sunpatch: 'A sunny spot to lie in', cozy: 'Cosy rain, stay in', night: 'A quiet night', fair: 'Fair weather', partly: 'Sun and cloud', sunny: 'Bright, shades on', sunset: 'Golden hour', rainbow: 'A rainbow after rain', overcast: 'Grey and cloudy', foggy: 'Foggy out', breezy: 'A breezy day', chilly: 'Chilly, wrap up', angry: 'Weather alert', sad: 'Drizzle', rainy: 'Rain, no walkies', storm: 'Stormy', hot: 'Hot, drink water', haze: 'Hazy air, mask up', snowy: 'Snowing', windy: 'Very windy', disaster: 'Severe weather', sleepy: 'Sleepy skies' };
+function rxLook(ph) { const l = Festive.heroLook(ph); return l === 5 ? 's' : l === 6 ? 'd' : l === 7 ? 'x' : 'n'; }
+function renderWeatherCat(box, sib) {
+  const a = sib.purrcast && sib.purrcast.react; if (!a || !RX_TEXT[a]) return;
+  const el = document.createElement('div'); el.className = 'wx-cat';
+  el.innerHTML = `<img src="assets/reactions/rx-${a}-${rxLook(festiveNow())}.png" alt="" width="48" height="48"><span>${RX_TEXT[a]} <em>(Purrcast)</em></span>`;
+  box.appendChild(el);
 }
 /* A little walking parade of hero cats: the weather's mood leads, the rest come from the calm set (angry and sad belong to bad weather only). */
 const CALM_MOODS = ['smile', 'grin', 'smirk', 'confident', 'shocked', 'loaf'];

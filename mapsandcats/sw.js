@@ -1,6 +1,6 @@
 /* Maps and Cats service worker — offline shell + over-the-air updates.
    Bump VERSION (and APP_VERSION in app.js, version.json) to ship an update. */
-const VERSION = '2.8.0';
+const VERSION = '2.9.0';
 const CACHE = 'mapsandcats-' + VERSION;
 const SHELL = [
   './', 'index.html', 'app.css', 'app.js', 'icons.js', 'placenames.js', 'streak.js', 'festive.js', 'commute.js', 'savecode.js', 'progress.js', 'manifest.webmanifest',
@@ -8,6 +8,8 @@ const SHELL = [
   'vendor/maplibre/maplibre-gl.js', 'vendor/maplibre/maplibre-gl.css',
   ...['smile','grin','smirk','confident','angry','shocked','sad','scared','loaf'].flatMap(n => [0, 1, 2, 3, 4, 5, 6, 7].map(v => `assets/hero/hero-${n}-${v}.svg`)), 'assets/hero/hero-locked.svg',
   'assets/cats/crying-cat.png',
+  // Purrcast's weather cats (reaction set): 23 states in 4 looks (n normal, s season, d Doomsday Week, x Christmas Week)
+  ...['perfect','sunpatch','cozy','night','fair','partly','sunny','sunset','rainbow','overcast','foggy','breezy','chilly','angry','sad','rainy','storm','hot','haze','snowy','windy','disaster','sleepy'].flatMap(n => ['n','s','d','x'].map(l => `assets/reactions/rx-${n}-${l}.png`)),
   // Festive 2026 Christmas Week art: Santa, the Santa cat per mood, and the pair and trio shown on the Cat Club card
   'assets/santa/santa.png', ...['smile','grin','smirk','kiss','plain','pout','cry','weary','love','joy','black','day'].map(n => `assets/santa/santacat-${n}.png`),
   ...['trio','pair'].flatMap(k => ['day','plain'].map(n => `assets/santa/${k}-${n}.png`)),

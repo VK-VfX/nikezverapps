@@ -26,6 +26,7 @@ Newest first. Built from the git history and Zamoled's release notes. Entries fo
 
 ## Zamoled
 
+- **8.8.0**: The Cat Club card shows Purrcast's new weather cat for the weather Purrcast last saw, in the festive look of the day (Doomsday hood and mask, Christmas Santa hat). Needs Purrcast 2.8.0.
 - **8.7.0**: A pitch-black Christmas wallpaper category with 13 styles (Snowfall, Crystals, Star of Night, Frosted Crystal, Falling Gold, Glass Baubles, Snow Globe Night, Northern Ribbon, Aurora Ridge, Bokeh Lights, Moon Forest and richer Snowfall and Crystals). Every control works on every style. Listed until 3 Jan 2027; saved favourites keep opening.
 - **8.6.0**: A fresher look for every wallpaper: a soft glow around the brightest parts (moons, fire, lines, lit windows, code) with the rest of the screen still pure black, and 16 retuned palettes. Crisp styles (doodles, pixel art, photos, words, Glance) keep their edges.
 - **8.5.0**: The supercat power-up animation in the Cat Club card: it springs in with rings of light the first time each 10-day step shows (not with remove-animations on).
@@ -51,6 +52,7 @@ Newest first. Built from the git history and Zamoled's release notes. Entries fo
 
 ## Maps and Cats
 
+- **2.9.0**: The Cat Club block shows Purrcast's new weather cat for the weather Purrcast last saw, in the festive look of the day (Doomsday hood and mask, Christmas Santa hat). Needs Purrcast 2.8.0.
 - **2.8.0**: Festive 2026: Doom Claus hero cat, Doomsday Week and Christmas Week cards with countdowns, falling snow, festive route dots, a snowflake catch puff, a rare Doom Claus cat on Fri 18 Dec and a rare Santa cat on Fri 25 Dec. Three switches in Settings. Ends 3 Jan 2027.
 - **2.7.0**: Weather chips on destinations, Home and Work, and a commute rain check: about 45 minutes before you leave it says "Rain at 5:30, leave early" (also while the app is closed on Android).
 - **2.6.0**: The supercat power-up animation: it pops in with rings of light the first time each 10-day step shows (not with reduced motion on).

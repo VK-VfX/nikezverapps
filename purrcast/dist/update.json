@@ -1,7 +1,7 @@
 {
-  "versionCode": 29,
-  "versionName": "2.7.0",
+  "versionCode": 30,
+  "versionName": "2.8.0",
   "apkUrl": "https://raw.githubusercontent.com/VK-VfX/nikezverapps/main/purrcast/dist/skypix.apk",
-  "sha256": "677830f658b3574bdba618d401c8649b8ee16d2ca50ad38a7b467243c3717e7f",
-  "notes": "Festive 2026: from 4 Dec a Doom Claus hero cat, a festive card and falling snow; Doomsday Week (14 to 20 Dec) with a countdown to Friday 18; Christmas Week (21 to 27 Dec) with a Santa-hat hero cat and your weather cat with Santa cat and Santa. Three switches in Settings turn it all off."
+  "sha256": "9e221bd03cad9dd70827acfd0772eeb66f4c89e9c69dc79e5d7b99b1676284b0",
+  "notes": "New weather cats: 23 reactions (a standing cat in perfect weather, sunny patch, cosy rain, rainbow, windy, hazy, disaster and more) drawn from Google Noto cats, on every widget and card. They wear the festive look too: Doomsday Week hood and mask, Christmas Week Santa hat."
 }

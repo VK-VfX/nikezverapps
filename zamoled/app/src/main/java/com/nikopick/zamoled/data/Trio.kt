@@ -65,6 +65,14 @@ object Trio {
         }
     }.getOrNull()
 
+    /** Purrcast's weather-cat state for the latest weather (e.g. "rainy"), or null when it is not installed or is older than 2.8.0. */
+    fun react(context: Context, authority: String = "app.skypix.weather.catclub"): String? = runCatching {
+        context.contentResolver.query(Uri.parse("content://$authority/stats"), null, null, null, null)?.use { c ->
+            val i = c.getColumnIndex("react")
+            if (i >= 0 && c.moveToFirst()) c.getString(i)?.takeIf { it in WeatherCat.TEXT } else null
+        }
+    }.getOrNull()
+
     /** Another app's day streak (count, best, last visit day), or null when it is not installed or is an older version without these numbers. */
     fun streakOf(context: Context, authority: String): Triple<Int, Int, Long>? = runCatching {
         context.contentResolver.query(Uri.parse("content://$authority/stats"), null, null, null, null)?.use { c ->
